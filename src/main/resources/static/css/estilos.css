@@ -468,3 +468,49 @@ p.ayuda{
 .tabla-alquiler td:nth-child(3) {
     white-space: nowrap;
 }
+
+.acceso {
+    min-height:100vh;
+    display:grid;
+    place-items:center;
+    padding:24px
+}
+.acceso .panel {
+    width:100%;
+    max-width:440px
+}
+.marca-acceso {
+    background:var(--in-dark,#18252f);
+    border-radius:6px;
+    padding:18px;
+    margin-bottom:24px
+}
+.cuenta {
+    display:flex;
+    align-items:center;
+    gap:12px
+}
+.cuenta form {
+    margin:0
+}
+.nota {
+    border-left:4px solid #596572
+}
+.nota-urgente {
+    border-left-color:#dc3545
+}
+.nota-texto {
+    white-space:pre-wrap;
+    overflow-wrap:anywhere
+}
+@media (max-width:900px) {
+    .topbar {
+        height:auto;
+        min-height:64px;
+        flex-wrap:wrap;
+        padding:16px
+    }
+    .cuenta {
+        flex-wrap:wrap
+    }
+}

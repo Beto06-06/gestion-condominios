@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="es" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head('acceso.denegado')}">
+    </head>
+    <body class="acceso">
+        <main class="panel">
+            <h1 class="h4" th:text="#{acceso.denegado}">
+            </h1>
+            <p th:text="#{acceso.denegadoAyuda}">
+            </p>
+            <a class="btn btn-primary" th:href="@{/}" th:text="#{acceso.volver}">
+            </a>
+        </main>
+    </body>
+</html>

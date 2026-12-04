@@ -32,4 +32,14 @@ public class Filial implements Serializable {
     private boolean activo = true;
     @Transient
     private String ocupacion;
+    @Transient
+    private String relacionUsuario;
+    @Transient
+    private boolean viveUsuario;
+    @Transient
+    private boolean propietarioUsuario;
+    @Transient
+    private java.util.List<Alquiler> alquileresVigentes = new java.util.ArrayList<>();
+    @Transient
+    private java.util.List<ParqueoFilial> parqueosAsignados = new java.util.ArrayList<>();
 }
