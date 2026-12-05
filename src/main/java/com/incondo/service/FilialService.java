@@ -39,9 +39,28 @@ public class FilialService {
         return filial;
     }
 
+    @Transactional(readOnly = true)
+    public List<Filial> listarActivas() {
+        return filialRepository.findByActivoTrueOrderByNumeroAsc();
+    }
+
+    @Transactional(readOnly = true)
+    public Filial getActiva(Integer idFilial) {
+        if (idFilial == null) {
+            throw new IllegalArgumentException("error.campos");
+        }
+        var filial = filialRepository.findById(idFilial)
+                .orElseThrow(() -> new IllegalArgumentException("error.noExiste"));
+        if (!filial.isActivo()) {
+            throw new IllegalStateException("error.filialInactiva");
+        }
+        return filial;
+    }
+
     private void ocupacion(Filial filial) {
         String estado = "ocupacion.desocupada";
-        if (alquilerRepository.contarVigentes(filial.getIdFilial(), LocalDate.now()) > 0) {
+        LocalDate hoy = LocalDate.now();
+        if (alquilerRepository.existsByFilialIdFilialAndFechaSalidaIsNullAndFechaInicioLessThanEqualAndFechaFinGreaterThanEqual(filial.getIdFilial(), hoy, hoy)) {
             estado = "ocupacion.inquilino";
         } else if (personaFilialRepository.existsByFilialIdFilialAndTipoRelacionNombreAndViveEnFilialTrue(filial.getIdFilial(), "Propietario")) {
             estado = "ocupacion.propietario";

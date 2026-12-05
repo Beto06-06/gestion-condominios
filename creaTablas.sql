@@ -133,6 +133,7 @@ CREATE TABLE vehiculo (
 CREATE TABLE vehiculo_filial (
   id_vehiculo_filial INT NOT NULL AUTO_INCREMENT,
   id_vehiculo INT NOT NULL, id_persona INT NOT NULL, id_filial INT NOT NULL,
+  activo BOOLEAN NOT NULL DEFAULT TRUE CHECK (activo IN (0,1)),
   PRIMARY KEY (id_vehiculo_filial), UNIQUE (id_vehiculo),
   FOREIGN KEY (id_vehiculo) REFERENCES vehiculo(id_vehiculo),
   FOREIGN KEY (id_persona) REFERENCES persona(id_persona),
@@ -309,3 +310,74 @@ INSERT INTO empleado(id_persona,activo) VALUES (5,TRUE),(6,FALSE),(7,TRUE),(8,TR
 
 INSERT INTO empleado_puesto(id_empleado,id_puesto,id_turno) VALUES
  (1,1,1),(2,1,2),(3,1,3),(4,1,1);
+
+INSERT INTO parqueo(codigo,id_tipo_parqueo,activo) VALUES
+ ('R-01',1,TRUE),
+ ('R-02',1,TRUE),
+ ('R-03',1,TRUE),
+ ('R-04',1,TRUE),
+ ('V-01',2,TRUE),
+ ('V-02',2,TRUE),
+ ('V-03',2,TRUE),
+ ('V-04',2,TRUE),
+ ('V-05',2,TRUE),
+ ('V-06',2,TRUE);
+
+INSERT INTO area_comun(nombre,descripcion,capacidad,hora_apertura,hora_cierre,activo) VALUES
+ ('Rancho BBQ','Parrilla, mesas y fregadero techado.',20,'10:00','22:00',TRUE),
+ ('Salon de eventos','Salon climatizado con cocina y sonido.',60,'08:00','23:00',TRUE),
+ ('Piscina','Piscina semiolimpica con area de descanso.',25,'07:00','20:00',FALSE),
+ ('Cancha multiuso','Futbol 5, baloncesto y voleibol.',14,'06:00','21:00',TRUE),
+ ('Gimnasio','Maquinas de cardio y pesas.',10,'05:00','22:00',TRUE);
+
+-- Cuentas de prueba
+INSERT INTO persona(cedula,nombre_completo,telefono,correo) VALUES
+ ('999000001','Laura Mendez','80000001','administracion@incondo.example'),
+ ('999000002','Daniel Castro','80000002','seguridad@incondo.example');
+
+INSERT INTO empleado(id_persona,activo)
+SELECT id_persona,TRUE FROM persona WHERE cedula IN ('999000001','999000002');
+
+INSERT INTO empleado_puesto(id_empleado,id_puesto,id_turno)
+SELECT empleado.id_empleado,puesto.id_puesto,turno.id_turno
+FROM empleado
+INNER JOIN persona ON persona.id_persona=empleado.id_persona
+CROSS JOIN puesto
+CROSS JOIN turno
+WHERE persona.cedula='999000001' AND puesto.nombre='Administracion';
+
+INSERT INTO empleado_puesto(id_empleado,id_puesto,id_turno)
+SELECT empleado.id_empleado,puesto.id_puesto,turno.id_turno
+FROM empleado
+INNER JOIN persona ON persona.id_persona=empleado.id_persona
+CROSS JOIN puesto
+CROSS JOIN turno
+WHERE persona.cedula='999000002' AND puesto.nombre='Seguridad';
+
+INSERT INTO usuario(id_persona,correo,contrasena,activo)
+SELECT id_persona,'ana.vargas@example.com','$2a$10$BSoegHp.0daex0Z.vlQ5YOiEjV03yx5HpHLy3SFSnYW8GlV/OqUxu',TRUE FROM persona WHERE cedula='112340567';
+
+INSERT INTO usuario_rol(id_usuario,id_rol)
+SELECT usuario.id_usuario,rol.id_rol FROM usuario CROSS JOIN rol
+WHERE usuario.correo='ana.vargas@example.com' AND rol.nombre='Residente';
+
+INSERT INTO usuario(id_persona,correo,contrasena,activo)
+SELECT id_persona,'luis.herrera@example.com','$2a$10$iNERuq53we2aHLnNnWUq2.F6xc/8bn0osmy2/1zP5BTvBu4Hni7Ra',TRUE FROM persona WHERE cedula='204560789';
+
+INSERT INTO usuario_rol(id_usuario,id_rol)
+SELECT usuario.id_usuario,rol.id_rol FROM usuario CROSS JOIN rol
+WHERE usuario.correo='luis.herrera@example.com' AND rol.nombre='Residente';
+
+INSERT INTO usuario(id_persona,correo,contrasena,activo)
+SELECT id_persona,'administracion@incondo.example','$2a$10$FM37pgjz2DCpUoZEJ.B9K..c6/fU.S0pzXMT/0WxaLx2q/smZNTWq',TRUE FROM persona WHERE cedula='999000001';
+
+INSERT INTO usuario_rol(id_usuario,id_rol)
+SELECT usuario.id_usuario,rol.id_rol FROM usuario CROSS JOIN rol
+WHERE usuario.correo='administracion@incondo.example' AND rol.nombre='Administrador';
+
+INSERT INTO usuario(id_persona,correo,contrasena,activo)
+SELECT id_persona,'seguridad@incondo.example','$2a$10$qvHH1fYK1/UlMQCAH/R/reDnBzkW/Z9zsWVVCGZ0DdJnOwGSkH2ZW',TRUE FROM persona WHERE cedula='999000002';
+
+INSERT INTO usuario_rol(id_usuario,id_rol)
+SELECT usuario.id_usuario,rol.id_rol FROM usuario CROSS JOIN rol
+WHERE usuario.correo='seguridad@incondo.example' AND rol.nombre='Guarda';

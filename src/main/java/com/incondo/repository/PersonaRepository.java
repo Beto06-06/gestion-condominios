@@ -7,6 +7,8 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface PersonaRepository extends JpaRepository<Persona, Integer> {
 
+    java.util.List<Persona> findAllByOrderByNombreCompletoAsc();
+
     java.util.Optional<Persona> findByCedula(String cedula);
 
     boolean existsByCedulaAndIdPersonaNot(String cedula, Integer idPersona);
