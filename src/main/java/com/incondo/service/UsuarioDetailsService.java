@@ -1,5 +1,6 @@
 package com.incondo.service;
 
+import com.incondo.domain.Usuario;
 import com.incondo.repository.UsuarioRepository;
 import java.util.ArrayList;
 import lombok.RequiredArgsConstructor;
@@ -22,10 +23,14 @@ public class UsuarioDetailsService implements UserDetailsService {
             throw new UsernameNotFoundException("Usuario no encontrado.");
         }
         var usuario = resultado.get();
+        return new User(usuario.getIdUsuario().toString(), usuario.getContrasena(), permisos(usuario));
+    }
+
+    static ArrayList<SimpleGrantedAuthority> permisos(Usuario usuario) {
         var permisos = new ArrayList<SimpleGrantedAuthority>();
         for (var rol : usuario.getRoles()) {
             permisos.add(new SimpleGrantedAuthority("ROLE_" + rol.getNombre()));
         }
-        return new User(usuario.getCorreo(), usuario.getContrasena(), permisos);
+        return permisos;
     }
 }

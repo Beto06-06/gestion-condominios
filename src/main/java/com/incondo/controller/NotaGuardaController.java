@@ -1,6 +1,7 @@
 package com.incondo.controller;
 
 import com.incondo.domain.NotaGuarda;
+import com.incondo.service.UsuarioService;
 import com.incondo.service.NotaGuardaService;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
@@ -21,6 +22,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class NotaGuardaController {
 
     private final NotaGuardaService notaGuardaService;
+    private final UsuarioService usuarioService;
     private final MessageSource messageSource;
 
     private String mensaje(String clave, Locale locale) {
@@ -47,6 +49,9 @@ public class NotaGuardaController {
     @GetMapping("/listado")
     public String listado(@RequestParam(defaultValue = "pendientes") String estado,
             @RequestParam(defaultValue = "") String fecha, Model model, Locale locale) {
+        if (!usuarioService.sesionVigente()) {
+            return "acceso_denegado";
+        }
         model.addAttribute("notaGuarda", new NotaGuarda());
         cargar(model, estado, fecha, locale);
         return "nota/listado";
@@ -58,6 +63,9 @@ public class NotaGuardaController {
             @RequestParam(defaultValue = "pendientes") String estado,
             @RequestParam(defaultValue = "") String fecha, Model model,
             Locale locale, RedirectAttributes redirectAttributes) {
+        if (!usuarioService.sesionVigente()) {
+            return "acceso_denegado";
+        }
         String titulo = "todoOk";
         String clave = "mensaje.notaGuardada";
         if (!bindingResult.hasErrors()) {
@@ -93,6 +101,9 @@ public class NotaGuardaController {
             @RequestParam(defaultValue = "pendientes") String estado,
             @RequestParam(defaultValue = "") String fecha,
             Locale locale, RedirectAttributes redirectAttributes) {
+        if (!usuarioService.sesionVigente()) {
+            return "acceso_denegado";
+        }
         String titulo = "todoOk";
         String clave = "mensaje.notaAtendida";
         try {

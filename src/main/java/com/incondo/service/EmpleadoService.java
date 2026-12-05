@@ -74,7 +74,6 @@ public class EmpleadoService {
                 personaRepository.flush();
             }
         }
-        // Los datos compartidos se cambian desde Personas.
         if (!PersonaService.texto(persona.getNombreCompleto()).equalsIgnoreCase(personaFormulario.getNombreCompleto())
                 || !PersonaService.texto(persona.getTelefono()).equals(personaFormulario.getTelefono())) {
             throw new IllegalArgumentException("error.personaExistente");
@@ -137,6 +136,11 @@ public class EmpleadoService {
     @Transactional(readOnly = true)
     public Optional<Turno> getTurno(Integer idTurno) {
         return turnoRepository.findById(idTurno);
+    }
+
+    @Transactional(readOnly = true)
+    public boolean esGuardaActivo(Integer idPersona) {
+        return empleadoPuestoRepository.existsByEmpleadoPersonaIdPersonaAndEmpleadoActivoTrueAndPuestoNombre(idPersona, "Seguridad");
     }
 
     @Transactional(readOnly = true)

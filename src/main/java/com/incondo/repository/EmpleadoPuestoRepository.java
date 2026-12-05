@@ -10,6 +10,8 @@ public interface EmpleadoPuestoRepository extends JpaRepository<EmpleadoPuesto, 
 
     boolean existsByEmpleadoIdEmpleadoAndPuestoIdPuestoAndTurnoIdTurnoAndIdEmpleadoPuestoNot(Integer idEmpleado, Integer idPuesto, Integer idTurno, Integer idEmpleadoPuesto);
 
+    boolean existsByEmpleadoPersonaIdPersonaAndEmpleadoActivoTrueAndPuestoNombre(Integer idPersona, String nombrePuesto);
+
     List<EmpleadoPuesto> findByEmpleadoIdEmpleado(Integer idEmpleado);
 
     List<EmpleadoPuesto> findByEmpleadoPersonaIdPersonaAndEmpleadoActivoTrue(Integer idPersona);

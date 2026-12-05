@@ -14,6 +14,9 @@ public class IndexController {
 
     @GetMapping("/")
     public String inicio() {
+        if (!usuarioService.sesionVigente()) {
+            return "acceso_denegado";
+        }
         return "redirect:" + usuarioService.inicio();
     }
 

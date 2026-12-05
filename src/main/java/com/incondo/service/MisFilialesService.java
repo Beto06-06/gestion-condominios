@@ -1,7 +1,6 @@
 package com.incondo.service;
 
 import com.incondo.domain.*;
-import com.incondo.repository.PersonaFilialRepository;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,7 +17,6 @@ public class MisFilialesService {
     private final RelacionService relacionService;
     private final AlquilerService alquilerService;
     private final ParqueoService parqueoService;
-    private final PersonaFilialRepository personaFilialRepository;
 
     private void agregar(List<Filial> filiales, Filial filial) {
         for (var actual : filiales) {
@@ -26,14 +24,14 @@ public class MisFilialesService {
                 return;
             }
         }
-        filiales.add(filialService.get(filial.getIdFilial()));
+        filiales.add(filial);
     }
 
-    private void preparar(Filial filial, Integer idPersona) {
+    private void preparar(Filial filial, List<PersonaFilial> relaciones) {
         filial.setRelacionUsuario("misFiliales.inquilino");
         filial.setViveUsuario(true);
         filial.setPropietarioUsuario(false);
-        for (var relacion : personaFilialRepository.findByPersonaIdPersonaOrderByFilialNumeroAsc(idPersona)) {
+        for (var relacion : relaciones) {
             if (relacion.getFilial().getIdFilial().equals(filial.getIdFilial())) {
                 boolean propietario = "Propietario".equals(relacion.getTipoRelacion().getNombre());
                 filial.setPropietarioUsuario(propietario);
@@ -55,17 +53,41 @@ public class MisFilialesService {
     @Transactional(readOnly = true)
     public List<Filial> listar() {
         Integer idPersona = usuarioService.getResidente().getPersona().getIdPersona();
+        var relaciones = relacionService.porPersona(idPersona);
         List<Filial> filiales = new ArrayList<>();
-        for (var relacion : relacionService.porPersona(idPersona)) {
+        for (var vinculada : vinculadas(idPersona, relaciones)) {
+            var filial = filialService.get(vinculada.getIdFilial());
+            preparar(filial, relaciones);
+            filiales.add(filial);
+        }
+        return filiales;
+    }
+
+    private List<Filial> vinculadas(Integer idPersona, List<PersonaFilial> relaciones) {
+        List<Filial> filiales = new ArrayList<>();
+        for (var relacion : relaciones) {
             agregar(filiales, relacion.getFilial());
         }
         for (var relacion : relacionService.alquileresVigentes(idPersona)) {
             agregar(filiales, relacion.getAlquiler().getFilial());
         }
-        for (var filial : filiales) {
-            preparar(filial, idPersona);
-        }
         return filiales;
+    }
+
+    private List<Filial> vinculadas() {
+        Integer idPersona = usuarioService.getResidente().getPersona().getIdPersona();
+        return vinculadas(idPersona, relacionService.porPersona(idPersona));
+    }
+
+    @Transactional(readOnly = true)
+    public List<Filial> listarActivas() {
+        List<Filial> activas = new ArrayList<>();
+        for (var filial : vinculadas()) {
+            if (filial.isActivo()) {
+                activas.add(filial);
+            }
+        }
+        return activas;
     }
 
     @Transactional(readOnly = true)
@@ -73,8 +95,11 @@ public class MisFilialesService {
         if (idFilial == null) {
             throw new IllegalArgumentException("error.campos");
         }
-        for (var filial : listar()) {
+        for (var filial : vinculadas()) {
             if (filial.getIdFilial().equals(idFilial)) {
+                if (!filial.isActivo()) {
+                    throw new IllegalStateException("error.filialInactiva");
+                }
                 return filial;
             }
         }

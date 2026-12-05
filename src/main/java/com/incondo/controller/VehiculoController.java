@@ -1,6 +1,7 @@
 package com.incondo.controller;
 
 import com.incondo.domain.Vehiculo;
+import com.incondo.service.UsuarioService;
 import com.incondo.service.*;
 import jakarta.validation.Valid;
 import java.util.Locale;
@@ -19,6 +20,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class VehiculoController {
 
     private final VehiculoService vehiculoService;
+    private final UsuarioService usuarioService;
     private final MisFilialesService misFilialesService;
     private final MessageSource messageSource;
 
@@ -28,7 +30,7 @@ public class VehiculoController {
 
     private void cargar(Model model, Integer editar, Integer idFilial) {
         model.addAttribute("vehiculos", vehiculoService.listar());
-        model.addAttribute("filiales", misFilialesService.listar());
+        model.addAttribute("filiales", misFilialesService.listarActivas());
         model.addAttribute("editar", editar);
         model.addAttribute("idFilialSeleccionada", idFilial);
         model.addAttribute("rutaIdioma", "/vehiculo/listado");
@@ -36,6 +38,9 @@ public class VehiculoController {
 
     @GetMapping("/listado")
     public String listado(@RequestParam(required = false) Integer editar, Model model, Locale locale) {
+        if (!usuarioService.sesionVigente()) {
+            return "acceso_denegado";
+        }
         var vehiculo = new Vehiculo();
         Integer idFilial = null;
         if (editar != null) {
@@ -61,6 +66,9 @@ public class VehiculoController {
             @RequestParam(required = false) Integer idVehiculoFilial,
             @RequestParam(required = false) Integer idFilial, Model model,
             Locale locale, RedirectAttributes redirectAttributes) {
+        if (!usuarioService.sesionVigente()) {
+            return "acceso_denegado";
+        }
         String titulo = "todoOk";
         String clave = "mensaje.vehiculoGuardado";
         if (!bindingResult.hasErrors()) {
@@ -92,6 +100,9 @@ public class VehiculoController {
     @PostMapping("/eliminar")
     public String eliminar(@RequestParam Integer idVehiculoFilial,
             Locale locale, RedirectAttributes redirectAttributes) {
+        if (!usuarioService.sesionVigente()) {
+            return "acceso_denegado";
+        }
         String titulo = "todoOk";
         String clave = "mensaje.vehiculoBaja";
         try {

@@ -1,6 +1,7 @@
 package com.incondo.controller;
 
 import com.incondo.domain.*;
+import com.incondo.service.UsuarioService;
 import com.incondo.service.*;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +20,7 @@ import java.util.Locale;
 public class FilialController {
 
     private final FilialService filialService;
+    private final UsuarioService usuarioService;
     private final PersonaService personaService;
     private final RelacionService relacionService;
     private final MessageSource messageSource;
@@ -33,6 +35,9 @@ public class FilialController {
 
     @GetMapping("/listado")
     public String listado(@RequestParam(required = false) Integer editar, Model model) {
+        if (!usuarioService.sesionVigente()) {
+            return "acceso_denegado";
+        }
         cargarDatosListado(model);
         model.addAttribute("editar", editar);
         model.addAttribute("filial", editar == null ? new Filial() : filialService.get(editar));
@@ -41,6 +46,9 @@ public class FilialController {
 
     @PostMapping("/guardar")
     public String guardar(@Valid Filial filial, BindingResult bindingResult, @RequestParam Integer idTorre, @RequestParam Integer idTipoFilial, Model model, Locale locale, RedirectAttributes redirectAttributes) {
+        if (!usuarioService.sesionVigente()) {
+            return "acceso_denegado";
+        }
         if (!bindingResult.hasErrors()) try {
             filialService.save(filial, idTorre, idTipoFilial);
             redirectAttributes.addFlashAttribute("todoOk", messageSource.getMessage("mensaje.guardado", null, locale));
@@ -60,6 +68,9 @@ public class FilialController {
 
     @GetMapping("/detalle/{id}")
     public String detalle(@PathVariable("id") Integer idFilial, @RequestParam(required = false) Integer editar, Model model) {
+        if (!usuarioService.sesionVigente()) {
+            return "acceso_denegado";
+        }
         model.addAttribute("editar", editar);
         model.addAttribute("filial", filialService.get(idFilial));
         model.addAttribute("relaciones", relacionService.porFilial(idFilial));
@@ -78,6 +89,9 @@ public class FilialController {
 
     @PostMapping("/asociar")
     public String asociar(@RequestParam(required = false) Integer idPersonaFilial, @RequestParam Integer idPersona, @RequestParam Integer idFilial, @RequestParam Integer idTipoRelacion, @RequestParam(defaultValue = "false") boolean viveEnFilial, Locale locale, Model model, RedirectAttributes redirectAttributes) {
+        if (!usuarioService.sesionVigente()) {
+            return "acceso_denegado";
+        }
         try {
             relacionService.save(idPersonaFilial, idPersona, idFilial, idTipoRelacion, viveEnFilial);
             redirectAttributes.addFlashAttribute("todoOk", messageSource.getMessage("mensaje.guardado", null, locale));
@@ -109,6 +123,9 @@ public class FilialController {
 
     @PostMapping("/desasociar")
     public String desasociar(@RequestParam Integer idPersonaFilial, @RequestParam Integer idFilial, Locale locale, RedirectAttributes redirectAttributes) {
+        if (!usuarioService.sesionVigente()) {
+            return "acceso_denegado";
+        }
         try {
             relacionService.eliminar(idPersonaFilial, idFilial);
             redirectAttributes.addFlashAttribute("todoOk", messageSource.getMessage("mensaje.eliminado", null, locale));
@@ -123,6 +140,9 @@ public class FilialController {
     @PostMapping("/eliminar")
     public String eliminar(@RequestParam Integer idFilial,
             Locale locale, RedirectAttributes redirectAttributes) {
+        if (!usuarioService.sesionVigente()) {
+            return "acceso_denegado";
+        }
         String titulo = "todoOk";
         String mensaje = "mensaje.registroEliminado";
         try {

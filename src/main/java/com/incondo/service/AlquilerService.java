@@ -18,7 +18,7 @@ public class AlquilerService {
     private final AlquilerInquilinoRepository alquilerInquilinoRepository;
     private final PersonaRepository personaRepository;
     private final PersonaFilialRepository personaFilialRepository;
-    private final FilialRepository filialRepository;
+    private final FilialService filialService;
 
     private Alquiler buscar(Integer idAlquiler) {
         var resultado = alquilerRepository.findById(idAlquiler);
@@ -35,7 +35,7 @@ public class AlquilerService {
         }
         alquiler.setInquilinos(inquilinos);
         LocalDate hoy = LocalDate.now();
-        alquiler.setEditable(alquiler.getFechaSalida() == null);
+        alquiler.setEditable(alquiler.getFechaSalida() == null && alquiler.getFilial().isActivo());
         alquiler.setEliminable(alquiler.getFechaSalida() == null && alquiler.getFechaInicio().isAfter(hoy));
         alquiler.setFinalizable(alquiler.getFechaSalida() == null && !alquiler.getFechaInicio().isAfter(hoy));
         if (alquiler.getFechaSalida() != null) {
@@ -88,6 +88,9 @@ public class AlquilerService {
     @Transactional(readOnly = true)
     public Alquiler getEditable(Integer idAlquiler) {
         var alquiler = get(idAlquiler);
+        if (!alquiler.getFilial().isActivo()) {
+            throw new IllegalStateException("error.filialInactiva");
+        }
         if (!alquiler.isEditable()) {
             throw new IllegalStateException("error.alquilerCerrado");
         }
@@ -117,17 +120,6 @@ public class AlquilerService {
         if (monto.stripTrailingZeros().scale() > 2) {
             throw new IllegalArgumentException("error.alquilerMonto");
         }
-    }
-
-    private Filial buscarFilial(Integer idFilial) {
-        if (idFilial == null) {
-            throw new IllegalArgumentException("error.campos");
-        }
-        var resultado = filialRepository.findById(idFilial);
-        if (!resultado.isPresent()) {
-            throw new IllegalArgumentException("error.noExiste");
-        }
-        return resultado.get();
     }
 
     private void validarPropietario(Integer idPersona, List<PersonaFilial> relaciones) {
@@ -201,7 +193,7 @@ public class AlquilerService {
 
     @Transactional
     public void save(Alquiler formulario, Integer idFilial, List<Integer> idsInquilinos) {
-        var filial = buscarFilial(idFilial);
+        var filial = filialService.getActiva(idFilial);
         validarFormulario(formulario);
         Alquiler alquiler = formulario.getIdAlquiler() == null ? new Alquiler() : getEditable(formulario.getIdAlquiler());
         if (alquiler.getIdAlquiler() != null && !alquiler.getFilial().getIdFilial().equals(idFilial)) {

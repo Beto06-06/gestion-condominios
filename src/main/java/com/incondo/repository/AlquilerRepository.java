@@ -9,10 +9,16 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface AlquilerRepository extends JpaRepository<Alquiler, Integer> {
 
-    @Query("SELECT COUNT(a) FROM Alquiler a WHERE a.filial.idFilial = :idFilial AND a.fechaSalida IS NULL AND a.fechaInicio <= :fechaConsulta AND a.fechaFin >= :fechaConsulta")
-    long contarVigentes(Integer idFilial, LocalDate fechaConsulta);
+    boolean existsByFilialIdFilialAndFechaSalidaIsNullAndFechaInicioLessThanEqualAndFechaFinGreaterThanEqual(
+            Integer idFilial, LocalDate inicio, LocalDate fin);
 
-    @Query("SELECT COUNT(a) FROM Alquiler a WHERE a.filial.idFilial = :idFilial AND a.idAlquiler <> :idAlquiler AND a.fechaInicio <= :fin AND ((a.fechaSalida IS NULL AND a.fechaFin >= :inicio) OR a.fechaSalida > :inicio)")
+    @Query("""
+            SELECT COUNT(a) FROM Alquiler a
+            WHERE a.filial.idFilial = :idFilial
+            AND a.idAlquiler <> :idAlquiler
+            AND a.fechaInicio <= :fin
+            AND ((a.fechaSalida IS NULL AND a.fechaFin >= :inicio) OR a.fechaSalida > :inicio)
+            """)
     long contarTraslapes(Integer idFilial, Integer idAlquiler, LocalDate inicio, LocalDate fin);
 
     java.util.List<Alquiler> findAllByOrderByFechaInicioDescIdAlquilerDesc();

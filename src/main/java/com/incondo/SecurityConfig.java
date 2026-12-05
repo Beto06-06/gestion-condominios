@@ -17,7 +17,7 @@ public class SecurityConfig {
     };
 
     public static final String[] ADMIN_URLS = {
-        "/persona/**", "/filial/**", "/empleado/**", "/alquiler/**", "/parqueo/**", "/area/**", "/visita/historial"
+        "/persona/**", "/filial/**", "/empleado/**", "/alquiler/**", "/parqueo/**", "/area/**", "/visita/historial", "/usuario/**"
     };
 
     @Bean
