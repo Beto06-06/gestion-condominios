@@ -17,7 +17,7 @@ public class SecurityConfig {
     };
 
     public static final String[] ADMIN_URLS = {
-        "/persona/**", "/filial/**", "/empleado/**", "/alquiler/**", "/parqueo/**", "/area/**", "/visita/historial", "/usuario/**"
+        "/persona/**", "/filial/**", "/empleado/**", "/alquiler/**", "/parqueo/**", "/area/**", "/visita/historial", "/usuario/**", "/mantenimiento/listado", "/mantenimiento/actualizar"
     };
 
     @Bean
@@ -27,7 +27,7 @@ public class SecurityConfig {
                 .requestMatchers(ADMIN_URLS).hasRole("Administrador")
                 .requestMatchers("/visita/**", "/nota/guardar").hasRole("Guarda")
                 .requestMatchers("/nota/**").hasAnyRole("Guarda", "Administrador")
-                .requestMatchers("/mis-filiales", "/vehiculo/**").hasRole("Residente")
+                .requestMatchers("/mis-filiales", "/vehiculo/**", "/mantenimiento/**").hasRole("Residente")
                 .anyRequest().authenticated());
         http.formLogin(form -> form.loginPage("/login")
                 .loginProcessingUrl("/login")

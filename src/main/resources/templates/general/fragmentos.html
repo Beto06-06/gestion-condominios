@@ -99,6 +99,12 @@
                     <span th:text="#{visita.historialTitulo}">
                     </span>
                 </a>
+                <a th:href="@{/mantenimiento/listado}" sec:authorize="hasRole('Administrador')"
+                   th:classappend="${activa=='mantenimiento'}?'active'"
+                   th:attr="aria-current=${activa=='mantenimiento'?'page':null}">
+                    <i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i>
+                    <span th:text="#{mantenimiento.titulo}"></span>
+                </a>
                 <a th:href="@{/area/listado}"
                    sec:authorize="hasRole('Administrador')"
                    th:classappend="${activa=='areas'}?'active'"
@@ -124,6 +130,18 @@
                     <span th:text="#{vehiculo.titulo}">
                     </span>
                 </a>
+                <a th:href="@{/mantenimiento/nuevo}" sec:authorize="hasRole('Residente')"
+                   th:classappend="${activa=='reportarMantenimiento'}?'active'"
+                   th:attr="aria-current=${activa=='reportarMantenimiento'?'page':null}">
+                    <i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i>
+                    <span th:text="#{mantenimiento.nuevo}"></span>
+                </a>
+                <a th:href="@{/mantenimiento/mis-reportes}" sec:authorize="hasRole('Residente')"
+                   th:classappend="${activa=='misReportes'}?'active'"
+                   th:attr="aria-current=${activa=='misReportes'?'page':null}">
+                    <i class="fa-solid fa-list-check" aria-hidden="true"></i>
+                    <span th:text="#{mantenimiento.misReportes}"></span>
+                </a>
                 <a th:href="@{/nota/listado}" sec:authorize="hasRole('Guarda') or hasRole('Administrador')"
                    th:classappend="${activa=='notas'}?'active'"
                    th:attr="aria-current=${activa=='notas'?'page':null}">
@@ -140,13 +158,13 @@
             <div class="idiomas" th:aria-label="#{idioma.titulo}">
                 <i class="fa-solid fa-globe" aria-hidden="true">
                 </i>
-                <a th:href="@{${rutaIdioma != null ? rutaIdioma : ''}(lang=es,q=${q},ver=${ver},puesto=${filtroPuesto},editar=${editar},finalizar=${finalizar},cedula=${cedulaBusqueda},desde=${desde},hasta=${hasta},idFilial=${idFilialFiltro},soloActivas=${soloActivas},estado=${estadoNotas},fecha=${fechaNotas},rol=${rolFiltro})}"
+                <a th:href="@{${rutaIdioma != null ? rutaIdioma : ''}(lang=es,q=${q},ver=${ver},puesto=${filtroPuesto},editar=${editar},finalizar=${finalizar},cedula=${cedulaBusqueda},desde=${desde},hasta=${hasta},idFilial=${idFilialFiltro},soloActivas=${soloActivas},estado=${estadoNotas},fecha=${fechaNotas},rol=${rolFiltro},idEstadoFiltro=${idEstadoFiltro},verReporte=${verReporte})}"
                    th:classappend="${#locale.language=='es'}?'elegido'"
                    lang="es"
                    aria-label="Español">
                     ES
                 </a>
-                <a th:href="@{${rutaIdioma != null ? rutaIdioma : ''}(lang=en,q=${q},ver=${ver},puesto=${filtroPuesto},editar=${editar},finalizar=${finalizar},cedula=${cedulaBusqueda},desde=${desde},hasta=${hasta},idFilial=${idFilialFiltro},soloActivas=${soloActivas},estado=${estadoNotas},fecha=${fechaNotas},rol=${rolFiltro})}"
+                <a th:href="@{${rutaIdioma != null ? rutaIdioma : ''}(lang=en,q=${q},ver=${ver},puesto=${filtroPuesto},editar=${editar},finalizar=${finalizar},cedula=${cedulaBusqueda},desde=${desde},hasta=${hasta},idFilial=${idFilialFiltro},soloActivas=${soloActivas},estado=${estadoNotas},fecha=${fechaNotas},rol=${rolFiltro},idEstadoFiltro=${idEstadoFiltro},verReporte=${verReporte})}"
                    th:classappend="${#locale.language=='en'}?'elegido'"
                    lang="en"
                    aria-label="English">

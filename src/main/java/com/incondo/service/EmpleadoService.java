@@ -163,6 +163,21 @@ public class EmpleadoService {
         return asignacion;
     }
 
+    @Transactional(readOnly = true)
+    public List<EmpleadoPuesto> getAsignacionesMantenimiento() {
+        return empleadoPuestoRepository.findByEmpleadoActivoTrueAndPuestoNombreOrderByEmpleadoPersonaNombreCompletoAsc("Mantenimiento");
+    }
+
+    @Transactional(readOnly = true)
+    public EmpleadoPuesto getResponsableMantenimiento(Integer idEmpleadoPuesto) {
+        var asignacion = empleadoPuestoRepository.findById(idEmpleadoPuesto)
+                .orElseThrow(() -> new IllegalArgumentException("error.mantenimientoResponsable"));
+        if (!asignacion.getEmpleado().isActivo() || !"Mantenimiento".equals(asignacion.getPuesto().getNombre())) {
+            throw new IllegalArgumentException("error.mantenimientoResponsable");
+        }
+        return asignacion;
+    }
+
     @Transactional
     public void delete(Integer idEmpleado) {
         if (!empleadoRepository.existsById(idEmpleado)) {

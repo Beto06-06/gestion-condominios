@@ -58,6 +58,38 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
     }
+    const tipoDestino = document.getElementById('tipoDestinoMantenimiento');
+    if (tipoDestino) {
+        function mostrarUbicacion() {
+            const esFilial = document.getElementById('destinoFilial').checked;
+            const filial = document.getElementById('filialReporte');
+            const area = document.getElementById('areaReporte');
+            document.getElementById('ubicacionFilial').hidden = !esFilial;
+            document.getElementById('ubicacionArea').hidden = esFilial;
+            filial.disabled = !esFilial;
+            filial.required = esFilial;
+            area.disabled = esFilial;
+            area.required = !esFilial;
+        }
+        tipoDestino.addEventListener('change', mostrarUbicacion);
+        mostrarUbicacion();
+    }
+    const estadoReporte = document.getElementById('estadoReporte');
+    if (estadoReporte) {
+        function mostrarSolucion() {
+            const opcion = estadoReporte.options[estadoReporte.selectedIndex];
+            const solucion = document.getElementById('solucionReporte');
+            document.getElementById('responsableReporte').required = opcion.dataset.pendiente !== 'true';
+            if (solucion) {
+                const finalizado = opcion.dataset.finalizado === 'true';
+                document.getElementById('solucionReporteGrupo').hidden = !finalizado;
+                solucion.required = finalizado;
+                solucion.disabled = !finalizado;
+            }
+        }
+        estadoReporte.addEventListener('change', mostrarSolucion);
+        mostrarSolucion();
+    }
     const reabrirFinalizacion = document.getElementById('reabrirFinalizacion');
     if (reabrirFinalizacion) {
         reabrirFinalizacion.click();
