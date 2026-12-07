@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head('mantenimiento.nuevo')}">
+    </head>
+    <body>
+        <a class="visually-hidden-focusable skip" href="#contenido" th:text="#{nav.saltar}"></a>
+        <aside th:replace="~{general/fragmentos :: menu('reportarMantenimiento')}"></aside>
+        <main class="main">
+            <header th:replace="~{general/fragmentos :: barra('mantenimiento.nuevo')}"></header>
+            <div class="contenido" id="contenido">
+                <section th:replace="~{general/fragmentos :: mensajes}"></section>
+                <div class="row g-4">
+                    <div class="col-xl-8">
+                        <section class="panel">
+                            <h2 th:text="#{mantenimiento.nuevoReporte}"></h2>
+                            <form method="post" th:action="@{/mantenimiento/guardar}" th:object="${reporteMantenimiento}">
+                                <fieldset class="mt-3 mb-3" id="tipoDestinoMantenimiento">
+                                    <legend class="form-label fs-6" th:text="#{mantenimiento.ubicacion} + ' *'"></legend>
+                                    <div class="d-flex flex-wrap gap-2">
+                                        <input type="radio" class="btn-check" name="tipoDestino" id="destinoFilial" value="filial"
+                                               th:checked="${tipoDestino == 'filial'}" th:disabled="${#lists.isEmpty(filiales)}">
+                                        <label class="btn btn-outline-primary" for="destinoFilial" th:text="#{mantenimiento.miFilial}"></label>
+                                        <input type="radio" class="btn-check" name="tipoDestino" id="destinoArea" value="area"
+                                               th:checked="${tipoDestino == 'area'}" th:disabled="${#lists.isEmpty(areas)}">
+                                        <label class="btn btn-outline-primary" for="destinoArea" th:text="#{mantenimiento.unArea}"></label>
+                                    </div>
+                                </fieldset>
+                                <div class="mb-3" id="ubicacionFilial">
+                                    <label class="form-label" for="filialReporte" th:text="#{mantenimiento.filial}"></label>
+                                    <select class="form-select" id="filialReporte" name="idFilial">
+                                        <option value="" th:text="#{form.seleccione}"></option>
+                                        <option th:each="filial:${filiales}" th:value="${filial.idFilial}"
+                                                th:selected="${filial.idFilial == filialSeleccionada}"
+                                                th:text="${filial.numero + ' - ' + filial.torre.nombre}"></option>
+                                    </select>
+                                </div>
+                                <div class="mb-3" id="ubicacionArea">
+                                    <label class="form-label" for="areaReporte" th:text="#{mantenimiento.area}"></label>
+                                    <select class="form-select" id="areaReporte" name="idAreaComun">
+                                        <option value="" th:text="#{form.seleccione}"></option>
+                                        <option th:each="area:${areas}" th:value="${area.idAreaComun}"
+                                                th:selected="${area.idAreaComun == areaSeleccionada}"
+                                                th:text="${area.nombre} + (${area.activo} ? '' : ' - ' + #{estado.inactivo})"></option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label" for="descripcion" th:text="#{mantenimiento.descripcion} + ' *'"></label>
+                                    <textarea class="form-control" rows="5" th:field="*{descripcion}" th:errorclass="is-invalid" required></textarea>
+                                    <div class="invalid-feedback" th:errors="*{descripcion}"></div>
+                                </div>
+                                <p class="alert alert-info mb-3" th:text="#{mantenimiento.avisoPendiente}"></p>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <button class="btn btn-primary" type="submit"
+                                            th:disabled="${#lists.isEmpty(filiales) and #lists.isEmpty(areas)}"
+                                            th:text="#{mantenimiento.enviar}"></button>
+                                    <a class="btn btn-outline-primary" th:href="@{/mantenimiento/mis-reportes}" th:text="#{accion.cancelar}"></a>
+                                </div>
+                            </form>
+                        </section>
+                    </div>
+                    <div class="col-xl-4">
+                        <section class="panel">
+                            <div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
+                                <h2 class="mb-0" th:text="#{mantenimiento.recientes}"></h2>
+                                <a class="btn btn-sm btn-outline-primary" th:href="@{/mantenimiento/mis-reportes}"
+                                   th:text="#{mantenimiento.verTodos}"></a>
+                            </div>
+                            <p class="ayuda mb-0" th:if="${#lists.isEmpty(reportesRecientes)}" th:text="#{mantenimiento.vacio}"></p>
+                            <article class="border rounded p-3 mb-2" th:each="reporte:${reportesRecientes}">
+                                <div class="d-flex justify-content-between flex-wrap gap-2">
+                                    <strong th:text="'MT-' + ${#numbers.formatInteger(reporte.idReporteMantenimiento, 4)}"></strong>
+                                    <span th:replace="~{mantenimiento/fragmentos :: estado(${reporte.estadoReporte})}"></span>
+                                </div>
+                                <p class="text-truncate mb-1" th:text="${reporte.descripcion}"></p>
+                                <span class="ayuda" th:text="${#temporals.format(reporte.fechaReporte, 'dd/MM/yyyy')}"></span>
+                            </article>
+                        </section>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </body>
+</html>

@@ -15,6 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class VisitaService {
 
+    private final AccesoService accesoService;
+
     private final PersonaRepository personaRepository;
     private final VisitanteRepository visitanteRepository;
     private final VehiculoRepository vehiculoRepository;
@@ -27,12 +29,12 @@ public class VisitaService {
 
     @Transactional(readOnly = true)
     public Optional<Persona> buscarPersona(String cedula) {
-        return personaRepository.findByCedula(PersonaService.cedulaNormalizada(cedula));
+        return personaRepository.findByCedulaAndCondominioIdCondominio(PersonaService.cedulaNormalizada(cedula), accesoService.idCondominio());
     }
 
     @Transactional(readOnly = true)
     public boolean estaDentro(String cedula) {
-        var resultado = visitanteRepository.findByPersonaCedula(PersonaService.cedulaNormalizada(cedula));
+        var resultado = visitanteRepository.findByPersonaCedulaAndPersonaCondominioIdCondominio(PersonaService.cedulaNormalizada(cedula), accesoService.idCondominio());
         return resultado.isPresent() && visitaRepository.existsByVisitanteIdVisitanteAndFechaSalidaIsNull(resultado.get().getIdVisitante());
     }
 
@@ -45,7 +47,7 @@ public class VisitaService {
 
     @Transactional(readOnly = true)
     public List<Visita> listarDentro() {
-        var visitas = visitaRepository.findByFechaSalidaIsNullOrderByFechaIngresoDescIdVisitaDesc();
+        var visitas = visitaRepository.findByFechaSalidaIsNullAndFilialCondominioIdCondominioOrderByFechaIngresoDescIdVisitaDesc(accesoService.idCondominio());
         prepararParqueos(visitas);
         return visitas;
     }
@@ -53,7 +55,7 @@ public class VisitaService {
     @Transactional(readOnly = true)
     public long contarIngresosHoy() {
         var hoy = LocalDate.now();
-        return visitaRepository.countByFechaIngresoBetween(hoy.atStartOfDay(), hoy.atTime(23, 59, 59));
+        return visitaRepository.countByFechaIngresoBetweenAndFilialCondominioIdCondominio(hoy.atStartOfDay(), hoy.atTime(23, 59, 59), accesoService.idCondominio());
     }
 
     @Transactional(readOnly = true)
@@ -69,14 +71,14 @@ public class VisitaService {
             throw new IllegalArgumentException("error.campos");
         }
         var visitas = visitaRepository.consultarHistorial(desde == null ? null : desde.atStartOfDay(),
-                hasta == null ? null : hasta.atTime(23, 59, 59), idFilial, cedulaNormalizada);
+                hasta == null ? null : hasta.atTime(23, 59, 59), idFilial, cedulaNormalizada, accesoService.idCondominio());
         prepararParqueos(visitas);
         return visitas;
     }
 
     @Transactional
     public void registrarSalida(Integer idVisita) {
-        var resultado = visitaRepository.findById(idVisita);
+        var resultado = visitaRepository.findByIdVisitaAndFilialCondominioIdCondominio(idVisita, accesoService.idCondominio());
         if (!resultado.isPresent()) {
             throw new IllegalArgumentException("error.noExiste");
         }
@@ -94,7 +96,7 @@ public class VisitaService {
     }
 
     private Persona obtenerPersona(Persona formulario) {
-        var resultado = personaRepository.findByCedula(formulario.getCedula());
+        var resultado = personaRepository.findByCedulaAndCondominioIdCondominio(formulario.getCedula(), accesoService.idCondominio());
         if (resultado.isPresent()) {
             var persona = resultado.get();
             if (!PersonaService.texto(persona.getNombreCompleto()).equalsIgnoreCase(formulario.getNombreCompleto())) {
@@ -105,13 +107,14 @@ public class VisitaService {
         var persona = new Persona();
         persona.setCedula(formulario.getCedula());
         persona.setNombreCompleto(formulario.getNombreCompleto());
+        persona.setCondominio(accesoService.getActual().getCondominio());
         persona = personaRepository.save(persona);
         personaRepository.flush();
         return persona;
     }
 
     private Visitante obtenerVisitante(Persona persona) {
-        var resultado = visitanteRepository.findByPersonaCedula(persona.getCedula());
+        var resultado = visitanteRepository.findByPersonaCedulaAndPersonaCondominioIdCondominio(persona.getCedula(), accesoService.idCondominio());
         if (resultado.isPresent()) {
             return resultado.get();
         }
@@ -140,12 +143,13 @@ public class VisitaService {
 
     private Vehiculo obtenerVehiculo(String placa) {
         String placaNormalizada = PersonaService.texto(placa).toUpperCase(Locale.ROOT);
-        var resultado = vehiculoRepository.findByPlacaIgnoreCase(placaNormalizada);
+        var resultado = vehiculoRepository.findByPlacaIgnoreCaseAndCondominioIdCondominio(placaNormalizada, accesoService.idCondominio());
         if (resultado.isPresent()) {
             return resultado.get();
         }
         var vehiculo = new Vehiculo();
         vehiculo.setPlaca(placaNormalizada);
+        vehiculo.setCondominio(accesoService.getActual().getCondominio());
         vehiculo = vehiculoRepository.save(vehiculo);
         vehiculoRepository.flush();
         return vehiculo;
@@ -163,14 +167,15 @@ public class VisitaService {
     }
 
     @Transactional
-    public Visita save(Persona formulario, Integer idFilial, Integer idEmpleadoPuesto,
+    public Visita save(Persona formulario, Integer idFilial,
             boolean llegaEnVehiculo, String placa, Integer idParqueo) {
         personaService.normalizar(formulario);
         if (idFilial == null) {
             throw new IllegalArgumentException("error.campos");
         }
-        var filial = filialService.get(idFilial);
-        var guarda = empleadoService.getGuarda(idEmpleadoPuesto);
+        var filial = filialService.getActiva(idFilial);
+        var guarda = empleadoService.buscarGuardaActual()
+                .orElseThrow(() -> new IllegalStateException("error.visitaGuarda"));
         var parqueo = validarVehiculo(llegaEnVehiculo, placa, idParqueo);
         var persona = obtenerPersona(formulario);
         var visitante = obtenerVisitante(persona);

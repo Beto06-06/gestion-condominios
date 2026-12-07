@@ -14,14 +14,16 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class AlquilerService {
 
+    private final AccesoService accesoService;
+
     private final AlquilerRepository alquilerRepository;
     private final AlquilerInquilinoRepository alquilerInquilinoRepository;
     private final PersonaRepository personaRepository;
     private final PersonaFilialRepository personaFilialRepository;
-    private final FilialRepository filialRepository;
+    private final FilialService filialService;
 
     private Alquiler buscar(Integer idAlquiler) {
-        var resultado = alquilerRepository.findById(idAlquiler);
+        var resultado = alquilerRepository.findByIdAlquilerAndFilialCondominioIdCondominio(idAlquiler, accesoService.idCondominio());
         if (!resultado.isPresent()) {
             throw new IllegalArgumentException("error.noExiste");
         }
@@ -35,7 +37,7 @@ public class AlquilerService {
         }
         alquiler.setInquilinos(inquilinos);
         LocalDate hoy = LocalDate.now();
-        alquiler.setEditable(alquiler.getFechaSalida() == null);
+        alquiler.setEditable(alquiler.getFechaSalida() == null && alquiler.getFilial().isActivo());
         alquiler.setEliminable(alquiler.getFechaSalida() == null && alquiler.getFechaInicio().isAfter(hoy));
         alquiler.setFinalizable(alquiler.getFechaSalida() == null && !alquiler.getFechaInicio().isAfter(hoy));
         if (alquiler.getFechaSalida() != null) {
@@ -51,7 +53,7 @@ public class AlquilerService {
 
     @Transactional(readOnly = true)
     public List<Alquiler> listar(String busqueda) {
-        var alquileres = alquilerRepository.findAllByOrderByFechaInicioDescIdAlquilerDesc();
+        var alquileres = alquilerRepository.findByFilialCondominioIdCondominioOrderByFechaInicioDescIdAlquilerDesc(accesoService.idCondominio());
         List<Alquiler> resultado = new ArrayList<>();
         String termino = PersonaService.texto(busqueda).toUpperCase(Locale.ROOT);
         for (Alquiler alquiler : alquileres) {
@@ -71,7 +73,7 @@ public class AlquilerService {
 
     @Transactional(readOnly = true)
     public List<Alquiler> porFilial(Integer idFilial) {
-        var alquileres = alquilerRepository.findByFilialIdFilialOrderByFechaInicioDescIdAlquilerDesc(idFilial);
+        var alquileres = alquilerRepository.findByFilialIdFilialAndFilialCondominioIdCondominioOrderByFechaInicioDescIdAlquilerDesc(idFilial, accesoService.idCondominio());
         for (Alquiler alquiler : alquileres) {
             preparar(alquiler);
         }
@@ -88,6 +90,9 @@ public class AlquilerService {
     @Transactional(readOnly = true)
     public Alquiler getEditable(Integer idAlquiler) {
         var alquiler = get(idAlquiler);
+        if (!alquiler.getFilial().isActivo()) {
+            throw new IllegalStateException("error.filialInactiva");
+        }
         if (!alquiler.isEditable()) {
             throw new IllegalStateException("error.alquilerCerrado");
         }
@@ -119,17 +124,6 @@ public class AlquilerService {
         }
     }
 
-    private Filial buscarFilial(Integer idFilial) {
-        if (idFilial == null) {
-            throw new IllegalArgumentException("error.campos");
-        }
-        var resultado = filialRepository.findById(idFilial);
-        if (!resultado.isPresent()) {
-            throw new IllegalArgumentException("error.noExiste");
-        }
-        return resultado.get();
-    }
-
     private void validarPropietario(Integer idPersona, List<PersonaFilial> relaciones) {
         for (PersonaFilial relacion : relaciones) {
             boolean mismaPersona = relacion.getPersona().getIdPersona().equals(idPersona);
@@ -146,12 +140,12 @@ public class AlquilerService {
         }
         List<Persona> personas = new ArrayList<>();
         List<Integer> idsVerificados = new ArrayList<>();
-        var relaciones = personaFilialRepository.findByFilialIdFilialOrderByPersonaNombreCompletoAsc(idFilial);
+        var relaciones = personaFilialRepository.findByFilialIdFilialAndFilialCondominioIdCondominioOrderByPersonaNombreCompletoAsc(idFilial, accesoService.idCondominio());
         for (Integer idPersona : idsInquilinos) {
             if (idPersona == null || idsVerificados.contains(idPersona)) {
                 throw new IllegalArgumentException("error.alquilerInquilinos");
             }
-            var resultado = personaRepository.findById(idPersona);
+            var resultado = personaRepository.findByIdPersonaAndCondominioIdCondominio(idPersona, accesoService.idCondominio());
             if (!resultado.isPresent()) {
                 throw new IllegalArgumentException("error.noExiste");
             }
@@ -201,7 +195,7 @@ public class AlquilerService {
 
     @Transactional
     public void save(Alquiler formulario, Integer idFilial, List<Integer> idsInquilinos) {
-        var filial = buscarFilial(idFilial);
+        var filial = filialService.getActiva(idFilial);
         validarFormulario(formulario);
         Alquiler alquiler = formulario.getIdAlquiler() == null ? new Alquiler() : getEditable(formulario.getIdAlquiler());
         if (alquiler.getIdAlquiler() != null && !alquiler.getFilial().getIdFilial().equals(idFilial)) {
@@ -227,7 +221,10 @@ public class AlquilerService {
         if (fechaSalida == null || fechaSalida.isBefore(alquiler.getFechaInicio()) || fechaSalida.isAfter(LocalDate.now())) {
             throw new IllegalArgumentException("error.alquilerSalida");
         }
-        if (alquilerRepository.contarTraslapes(alquiler.getFilial().getIdFilial(), idAlquiler, alquiler.getFechaInicio(), fechaSalida) > 0) {
+        LocalDate ultimoDiaOcupado = fechaSalida.minusDays(1);
+        if (ultimoDiaOcupado.isAfter(alquiler.getFechaFin())
+                && alquilerRepository.contarTraslapes(alquiler.getFilial().getIdFilial(), idAlquiler,
+                        alquiler.getFechaInicio(), ultimoDiaOcupado) > 0) {
             throw new IllegalArgumentException("error.alquilerTraslape");
         }
         alquiler.setFechaSalida(fechaSalida);
@@ -237,7 +234,7 @@ public class AlquilerService {
 
     @Transactional
     public void delete(Integer idAlquiler) {
-        if (!alquilerRepository.existsById(idAlquiler)) {
+        if (!alquilerRepository.existsByIdAlquilerAndFilialCondominioIdCondominio(idAlquiler, accesoService.idCondominio())) {
             throw new IllegalArgumentException("error.noExiste");
         }
         var alquiler = buscar(idAlquiler);

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head('condominio.seleccionar')}"></head>
+    <body class="acceso">
+        <main class="panel">
+            <div class="marca-acceso">
+                <img th:src="@{/img/logo-incondo.png}" width="180" height="58" alt="Incondo">
+            </div>
+            <div class="d-flex align-items-center justify-content-between gap-3 mb-4">
+                <h1 class="h4 mb-0" th:text="#{condominio.seleccionar}"></h1>
+                <nav class="idiomas" th:aria-label="#{idioma.titulo}">
+                    <a th:href="@{/seleccionar-condominio(lang=es)}" lang="es" th:classappend="${#locale.language == 'es'}?'elegido'">ES</a>
+                    <a th:href="@{/seleccionar-condominio(lang=en)}" lang="en" th:classappend="${#locale.language == 'en'}?'elegido'">EN</a>
+                </nav>
+            </div>
+            <section th:replace="~{general/fragmentos :: mensajes}"></section>
+            <p th:if="${#lists.isEmpty(accesos)}" th:text="#{condominio.sinAcceso}"></p>
+            <form th:unless="${#lists.isEmpty(accesos)}" th:action="@{/seleccionar-condominio}" method="post">
+                <label for="idCondominio" class="form-label" th:text="#{condominio.tituloSingular}"></label>
+                <select class="form-select mb-3" id="idCondominio" name="idCondominio" required>
+                    <option value="" th:text="#{form.seleccione}"></option>
+                    <option th:each="acceso:${accesos}" th:value="${acceso.condominio.idCondominio}"
+                            th:text="${acceso.condominio.nombre}"></option>
+                </select>
+                <button class="btn btn-primary w-100" type="submit" th:text="#{condominio.entrar}"></button>
+            </form>
+            <form class="mt-3" th:action="@{/logout}" method="post">
+                <button class="btn btn-outline-secondary w-100" type="submit" th:text="#{acceso.cerrar}"></button>
+            </form>
+        </main>
+    </body>
+</html>

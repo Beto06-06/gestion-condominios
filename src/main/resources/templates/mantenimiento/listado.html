@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head('mantenimiento.titulo')}">
+    </head>
+    <body>
+        <a class="visually-hidden-focusable skip" href="#contenido" th:text="#{nav.saltar}"></a>
+        <aside th:replace="~{general/fragmentos :: menu('mantenimiento')}"></aside>
+        <main class="main">
+            <header th:replace="~{general/fragmentos :: barra('mantenimiento.titulo')}"></header>
+            <div class="contenido" id="contenido">
+                <section th:replace="~{general/fragmentos :: mensajes}"></section>
+                <div class="row g-4">
+                    <div th:class="${reporte != null} ? 'col-xl-8' : 'col-12'">
+                        <nav class="d-flex flex-wrap gap-2 mb-3" th:aria-label="#{mantenimiento.filtro}">
+                            <a class="btn btn-sm rounded-pill" th:classappend="${idEstadoFiltro == null} ? 'btn-primary' : 'btn-outline-primary'"
+                               th:href="@{/mantenimiento/listado}" th:text="#{mantenimiento.todos}"></a>
+                            <a class="btn btn-sm rounded-pill" th:each="estado:${estados}"
+                               th:classappend="${idEstadoFiltro == estado.idEstadoReporte} ? 'btn-primary' : 'btn-outline-primary'"
+                               th:href="@{/mantenimiento/listado(idEstadoFiltro=${estado.idEstadoReporte})}"
+                               th:text="#{${'mantenimiento.estado.' + estado.nombre.replace(' ', '')}}"></a>
+                        </nav>
+                        <div class="tabla table-responsive">
+                            <table class="table mb-0">
+                                <thead>
+                                    <tr>
+                                        <th scope="col" th:text="#{mantenimiento.reporte}"></th>
+                                        <th scope="col" th:text="#{mantenimiento.fecha}"></th>
+                                        <th scope="col" th:text="#{mantenimiento.responsable}"></th>
+                                        <th scope="col" th:text="#{estado.titulo}"></th>
+                                        <th scope="col" th:text="#{accion.acciones}"></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="fila:${reportes}" th:classappend="${fila.idReporteMantenimiento == verReporte} ? 'table-warning'">
+                                        <td class="text-break">
+                                            <strong th:text="'MT-' + ${#numbers.formatInteger(fila.idReporteMantenimiento, 4)}"></strong>
+                                            <div class="ayuda">
+                                                <span th:replace="~{mantenimiento/fragmentos :: ubicacion(${fila})}"></span>
+                                                <span th:text="' - ' + ${fila.persona.nombreCompleto}"></span>
+                                            </div>
+                                        </td>
+                                        <td th:text="${#temporals.format(fila.fechaReporte, 'dd/MM/yyyy')}"></td>
+                                        <td th:text="${fila.responsable != null} ? ${fila.responsable.empleado.persona.nombreCompleto} : #{mantenimiento.sinAsignar}"></td>
+                                        <td><span th:replace="~{mantenimiento/fragmentos :: estado(${fila.estadoReporte})}"></span></td>
+                                        <td>
+                                            <a class="btn btn-outline-primary btn-sm"
+                                               th:href="@{/mantenimiento/listado(idEstadoFiltro=${idEstadoFiltro},verReporte=${fila.idReporteMantenimiento})}"
+                                               th:text="${fila.estadoReporte.nombre == 'Finalizado'} ? #{accion.ver} : #{mantenimiento.gestionar}"></a>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${reportes == null or #lists.isEmpty(reportes)}">
+                                        <td colspan="5" th:text="#{mantenimiento.vacio}"></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="col-xl-4" th:if="${reporte != null}">
+                        <section class="panel" th:with="cerrado=${reporte.estadoReporte.nombre == 'Finalizado'}">
+                            <h2 th:text="#{mantenimiento.reporte} + ' MT-' + ${#numbers.formatInteger(reporte.idReporteMantenimiento, 4)}"></h2>
+                            <p class="ayuda" th:text="${reporte.persona.nombreCompleto} + ' - ' + ${#temporals.format(reporte.fechaReporte, 'dd/MM/yyyy')}"></p>
+                            <dl class="detalle">
+                                <dt th:text="#{mantenimiento.ubicacion}"></dt>
+                                <dd><span th:replace="~{mantenimiento/fragmentos :: ubicacion(${reporte})}"></span></dd>
+                                <dt th:text="#{mantenimiento.descripcion}"></dt>
+                                <dd class="nota-texto text-break" th:text="${reporte.descripcion}"></dd>
+                                <dt th:if="${cerrado}" th:text="#{mantenimiento.responsable}"></dt>
+                                <dd th:if="${cerrado}" th:text="${reporte.responsable != null} ? ${reporte.responsable.empleado.persona.nombreCompleto} : #{mantenimiento.sinAsignar}"></dd>
+                                <dt th:if="${cerrado}" th:text="#{estado.titulo}"></dt>
+                                <dd th:if="${cerrado}"><span th:replace="~{mantenimiento/fragmentos :: estado(${reporte.estadoReporte})}"></span></dd>
+                                <dt th:if="${cerrado}" th:text="#{mantenimiento.fechaCierre}"></dt>
+                                <dd th:if="${cerrado}" th:text="${#temporals.format(reporte.fechaCierre, 'dd/MM/yyyy')}"></dd>
+                                <dt th:if="${cerrado}" th:text="#{mantenimiento.solucion}"></dt>
+                                <dd class="nota-texto text-break" th:if="${cerrado}" th:text="${reporte.solucion}"></dd>
+                            </dl>
+                            <form th:unless="${cerrado}" th:action="@{/mantenimiento/actualizar}" method="post">
+                                <input type="hidden" name="idReporteMantenimiento" th:value="${reporte.idReporteMantenimiento}">
+                                <input type="hidden" name="idEstadoFiltro" th:value="${idEstadoFiltro}">
+                                <div class="mb-3">
+                                    <label class="form-label" for="responsableReporte" th:text="#{mantenimiento.responsable}"></label>
+                                    <select class="form-select" id="responsableReporte" name="idEmpleadoPuesto">
+                                        <option value="" th:text="#{mantenimiento.sinAsignar}"></option>
+                                        <option th:each="asignacion:${responsables}" th:value="${asignacion.idEmpleadoPuesto}"
+                                                th:selected="${asignacion.idEmpleadoPuesto == responsableSeleccionado}"
+                                                th:text="${asignacion.empleado.persona.nombreCompleto + ' - ' + @messageSource.getMessage('catalogo.turno.' + asignacion.turno.idTurno, null, asignacion.turno.nombre, #locale) + ' ' + asignacion.turno.horaInicio + '-' + asignacion.turno.horaFin}"></option>
+                                    </select>
+                                    <small class="ayuda" th:if="${#lists.isEmpty(responsables)}" th:text="#{mantenimiento.sinResponsables}"></small>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label" for="estadoReporte" th:text="#{estado.titulo} + ' *'"></label>
+                                    <select class="form-select" id="estadoReporte" name="idEstadoReporte" required>
+                                        <option th:each="estado:${estadosDisponibles}" th:value="${estado.idEstadoReporte}"
+                                                th:attr="data-finalizado=${estado.nombre == 'Finalizado'},data-pendiente=${estado.nombre == 'Pendiente'}"
+                                                th:selected="${estado.idEstadoReporte == estadoSeleccionado}"
+                                                th:text="#{${'mantenimiento.estado.' + estado.nombre.replace(' ', '')}}"></option>
+                                    </select>
+                                </div>
+                                <div class="mb-3" id="solucionReporteGrupo" th:if="${reporte.estadoReporte.nombre == 'En proceso'}">
+                                    <label class="form-label" for="solucionReporte" th:text="#{mantenimiento.solucion} + ' *'"></label>
+                                    <textarea class="form-control" id="solucionReporte" name="solucion" rows="4" th:text="${solucionFormulario}"></textarea>
+                                    <small class="ayuda" th:text="#{mantenimiento.avisoCierre}"></small>
+                                </div>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <button class="btn btn-primary" type="submit" th:text="#{accion.guardar}"></button>
+                                    <a class="btn btn-outline-primary" th:href="@{/mantenimiento/listado(idEstadoFiltro=${idEstadoFiltro})}"
+                                       th:text="#{accion.cancelar}"></a>
+                                </div>
+                            </form>
+                        </section>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </body>
+</html>

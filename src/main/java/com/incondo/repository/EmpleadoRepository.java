@@ -9,5 +9,9 @@ public interface EmpleadoRepository extends JpaRepository<Empleado, Integer> {
 
     java.util.Optional<Empleado> findByPersonaIdPersona(Integer idPersona);
 
-    java.util.List<Empleado> findAllByOrderByPersonaNombreCompletoAsc();
+    java.util.List<Empleado> findByPersonaCondominioIdCondominioOrderByPersonaNombreCompletoAsc(Integer idCondominio);
+
+    java.util.Optional<Empleado> findByIdEmpleadoAndPersonaCondominioIdCondominio(Integer idEmpleado, Integer idCondominio);
+
+    boolean existsByIdEmpleadoAndPersonaCondominioIdCondominio(Integer idEmpleado, Integer idCondominio);
 }

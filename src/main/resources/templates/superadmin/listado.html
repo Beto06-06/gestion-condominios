@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head('superadmin.titulo')}"></head>
+    <body>
+        <a class="visually-hidden-focusable skip" href="#contenido" th:text="#{nav.saltar}"></a>
+        <aside th:replace="~{general/fragmentos :: menu('condominios')}"></aside>
+        <section th:replace="~{general/fragmentos :: confirmarEliminar(@{/super-admin/condominios/estado}, 'idCondominio', 'condominio.confirmarBaja')}"></section>
+        <main class="main">
+            <header th:replace="~{general/fragmentos :: barra('superadmin.titulo')}"></header>
+            <div class="contenido" id="contenido">
+                <section th:replace="~{general/fragmentos :: mensajes}"></section>
+                <div class="row g-4">
+                    <div class="col-xl-7">
+                        <h2 class="h5 mb-3" th:text="#{condominio.titulo}"></h2>
+                        <div class="tabla mb-4">
+                            <table class="table align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th scope="col" th:text="#{torre.nombre}"></th>
+                                        <th scope="col" th:text="#{estado.titulo}"></th>
+                                        <th scope="col" th:text="#{accion.acciones}"></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="opcion:${condominios}">
+                                        <td th:text="${opcion.nombre}"></td>
+                                        <td th:text="${opcion.activo}?#{estado.activo}:#{estado.inactivo}"></td>
+                                        <td class="d-flex flex-wrap gap-2">
+                                            <a class="btn btn-sm btn-outline-primary"
+                                               th:href="@{/super-admin/condominios/{id}/administradores(id=${opcion.idCondominio})}"
+                                               th:text="#{condominio.administradores}"></a>
+                                            <button th:if="${opcion.activo}" type="button" class="btn btn-sm btn-outline-danger"
+                                                    data-bs-toggle="modal" data-bs-target="#confirmModal"
+                                                    th:data-bs-id="${opcion.idCondominio}" th:data-bs-descripcion="${opcion.nombre}"
+                                                    th:text="#{accion.desactivar}"></button>
+                                            <form th:unless="${opcion.activo}" method="post" th:action="@{/super-admin/condominios/estado}">
+                                                <input type="hidden" name="idCondominio" th:value="${opcion.idCondominio}">
+                                                <input type="hidden" name="activo" value="true">
+                                                <button class="btn btn-sm btn-outline-primary" th:text="#{accion.activar}"></button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(condominios)}">
+                                        <td colspan="3" class="vacio" th:text="#{condominio.vacio}"></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <h2 class="h5 mb-3" th:text="#{superadmin.cuentas}"></h2>
+                        <div class="tabla">
+                            <table class="table mb-0">
+                                <thead><tr>
+                                        <th scope="col" th:text="#{torre.nombre}"></th>
+                                        <th scope="col" th:text="#{persona.correo}"></th>
+                                    </tr></thead>
+                                <tbody>
+                                    <tr th:each="cuenta:${superAdmins}">
+                                        <td th:text="${cuenta.nombre}"></td>
+                                        <td class="text-break" th:text="${cuenta.correo}"></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="col-xl-5">
+                        <section class="panel mb-4">
+                            <h2 th:text="#{condominio.nuevo}"></h2>
+                            <form th:action="@{/super-admin/condominios/guardar}" th:object="${altaCondominio}" method="post">
+                                <div class="mb-3">
+                                    <label class="form-label" for="condominio.nombre" th:text="#{condominio.nombre}"></label>
+                                    <input class="form-control" th:field="*{condominio.nombre}" th:errorclass="is-invalid" maxlength="120" required>
+                                    <div class="invalid-feedback" th:errors="*{condominio.nombre}"></div>
+                                </div>
+                                <fieldset class="mb-3">
+                                    <legend class="form-label fs-6 fw-semibold" th:text="#{condominio.adminInicial}"></legend>
+                                    <div class="mb-3">
+                                        <label class="form-label" for="administrador.nombreCompleto" th:text="#{torre.nombre}"></label>
+                                        <input class="form-control" th:field="*{administrador.nombreCompleto}"
+                                               th:errorclass="is-invalid" required maxlength="150">
+                                        <div class="invalid-feedback" th:errors="*{administrador.nombreCompleto}"></div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label" for="administrador.cedula" th:text="#{persona.cedula}"></label>
+                                        <input class="form-control" th:field="*{administrador.cedula}"
+                                               th:errorclass="is-invalid" required maxlength="30">
+                                        <div class="invalid-feedback" th:errors="*{administrador.cedula}"></div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label" for="administrador.correo" th:text="#{persona.correo}"></label>
+                                        <input class="form-control" type="email" th:field="*{administrador.correo}"
+                                               th:errorclass="is-invalid" required maxlength="150">
+                                        <div class="invalid-feedback" th:errors="*{administrador.correo}"></div>
+                                    </div>
+                                    <div>
+                                        <label class="form-label" for="claveAdministrador" th:text="#{acceso.contrasena}"></label>
+                                        <input class="form-control" type="password" id="claveAdministrador" name="claveAdministrador"
+                                               maxlength="72" autocomplete="new-password">
+                                        <small class="ayuda" th:text="#{usuario.vincular}"></small>
+                                    </div>
+                                </fieldset>
+                                <button class="btn btn-primary" th:text="#{accion.guardar}"></button>
+                            </form>
+                        </section>
+                        <section class="panel">
+                            <h2 th:text="#{superadmin.nuevo}"></h2>
+                            <form th:action="@{/super-admin/cuentas/guardar}" th:object="${superAdmin}" method="post">
+                                <div class="mb-3">
+                                    <label class="form-label" for="nombreSuperAdmin" th:text="#{torre.nombre}"></label>
+                                    <input class="form-control" id="nombreSuperAdmin" th:field="*{nombre}"
+                                           th:errorclass="is-invalid" required maxlength="150">
+                                    <div class="invalid-feedback" th:errors="*{nombre}"></div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label" for="correoSuperAdmin" th:text="#{persona.correo}"></label>
+                                    <input class="form-control" type="email" id="correoSuperAdmin" th:field="*{correo}"
+                                           th:errorclass="is-invalid" required maxlength="150">
+                                    <div class="invalid-feedback" th:errors="*{correo}"></div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label" for="claveSuperAdmin" th:text="#{acceso.contrasena}"></label>
+                                    <input class="form-control" type="password" id="claveSuperAdmin" name="claveSuperAdmin"
+                                           maxlength="72" required autocomplete="new-password">
+                                </div>
+                                <button class="btn btn-primary" th:text="#{accion.guardar}"></button>
+                            </form>
+                        </section>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </body>
+</html>

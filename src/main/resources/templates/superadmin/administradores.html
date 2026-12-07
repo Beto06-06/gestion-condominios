@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head('condominio.administradores')}"></head>
+    <body>
+        <a class="visually-hidden-focusable skip" href="#contenido" th:text="#{nav.saltar}"></a>
+        <aside th:replace="~{general/fragmentos :: menu('condominios')}"></aside>
+        <section th:replace="~{general/fragmentos :: confirmarEliminar(@{/super-admin/condominios/{id}/administradores/desactivar(id=${condominio.idCondominio})}, 'idUsuario', 'condominio.confirmarBajaAdmin')}"></section>
+        <main class="main">
+            <header th:replace="~{general/fragmentos :: barra('condominio.administradores')}"></header>
+            <div class="contenido" id="contenido">
+                <section th:replace="~{general/fragmentos :: mensajes}"></section>
+                <div class="encabezado">
+                    <h2 class="h4 mb-0" th:text="${condominio.nombre}"></h2>
+                    <a class="btn btn-outline-primary" th:href="@{/super-admin}" th:text="#{condominio.volver}"></a>
+                </div>
+                <div class="row g-4">
+                    <div class="col-xl-7">
+                        <div class="tabla">
+                            <table class="table align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th scope="col" th:text="#{usuario.cuenta}"></th>
+                                        <th scope="col" th:text="#{estado.titulo}"></th>
+                                        <th scope="col" th:text="#{accion.acciones}"></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="opcion:${administradores}">
+                                        <td>
+                                            <strong th:text="${opcion.persona.nombreCompleto}"></strong>
+                                            <div class="ayuda text-break" th:text="${opcion.correo}"></div>
+                                        </td>
+                                        <td th:text="${opcion.activo}?#{estado.activo}:#{estado.inactivo}"></td>
+                                        <td>
+                                            <button type="button" th:if="${opcion.activo}" class="btn btn-sm btn-outline-danger"
+                                                    data-bs-toggle="modal" data-bs-target="#confirmModal"
+                                                    th:data-bs-id="${opcion.idUsuario}" th:data-bs-descripcion="${opcion.persona.nombreCompleto}"
+                                                    th:text="#{accion.desactivar}"></button>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(administradores)}">
+                                        <td colspan="3" class="vacio" th:text="#{usuario.vacio}"></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="col-xl-5">
+                        <section class="panel">
+                            <h2 th:text="#{condominio.asignarAdmin}"></h2>
+                            <form th:action="@{/super-admin/condominios/{id}/administradores/guardar(id=${condominio.idCondominio})}"
+                                  th:object="${administrador}" method="post">
+                                <div class="my-3">
+                                    <label class="form-label" for="nombreCompleto" th:text="#{torre.nombre}"></label>
+                                    <input class="form-control" th:field="*{nombreCompleto}" th:errorclass="is-invalid" maxlength="150" required>
+                                    <div class="invalid-feedback" th:errors="*{nombreCompleto}"></div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label" for="cedula" th:text="#{persona.cedula}"></label>
+                                    <input class="form-control" th:field="*{cedula}" th:errorclass="is-invalid" maxlength="30" required>
+                                    <div class="invalid-feedback" th:errors="*{cedula}"></div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label" for="correo" th:text="#{persona.correo}"></label>
+                                    <input class="form-control" type="email" th:field="*{correo}" th:errorclass="is-invalid" maxlength="150" required>
+                                    <div class="invalid-feedback" th:errors="*{correo}"></div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label" for="claveAdministrador" th:text="#{acceso.contrasena}"></label>
+                                    <input class="form-control" type="password" id="claveAdministrador" name="claveAdministrador"
+                                           maxlength="72" autocomplete="new-password">
+                                    <small class="ayuda" th:text="#{usuario.vincular}"></small>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label" for="idReemplazo" th:text="#{condominio.reemplazar}"></label>
+                                    <select class="form-select" id="idReemplazo" name="idReemplazo">
+                                        <option value="" th:text="#{condominio.agregarAdmin}"></option>
+                                        <option th:each="opcion:${administradores}" th:if="${opcion.activo}"
+                                                th:value="${opcion.idUsuario}" th:selected="${opcion.idUsuario == idReemplazo}"
+                                                th:text="${opcion.persona.nombreCompleto}"></option>
+                                    </select>
+                                    <small class="ayuda" th:text="#{condominio.reemplazarAyuda}"></small>
+                                </div>
+                                <button class="btn btn-primary" th:text="#{accion.guardar}"></button>
+                            </form>
+                        </section>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </body>
+</html>

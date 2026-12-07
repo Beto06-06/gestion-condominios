@@ -8,5 +8,5 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface VisitanteRepository extends JpaRepository<Visitante, Integer> {
 
-    Optional<Visitante> findByPersonaCedula(String cedula);
+    Optional<Visitante> findByPersonaCedulaAndPersonaCondominioIdCondominio(String cedula, Integer idCondominio);
 }

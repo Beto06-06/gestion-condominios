@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head('misFiliales.titulo')}">
+    </head>
+    <body>
+        <a class="visually-hidden-focusable skip" href="#contenido" th:text="#{nav.saltar}">
+        </a>
+        <aside th:replace="~{general/fragmentos :: menu('misFiliales')}">
+        </aside>
+        <main class="main">
+            <header th:replace="~{general/fragmentos :: barra('misFiliales.titulo')}">
+            </header>
+            <div class="contenido" id="contenido">
+                <section th:replace="~{general/fragmentos :: mensajes}">
+                </section>
+                <div class="encabezado">
+                    <p th:text="#{misFiliales.descripcion}">
+                    </p>
+                </div>
+                <p class="panel" th:if="${#lists.isEmpty(filiales)}" th:text="#{misFiliales.vacio}">
+                </p>
+                <div class="row g-4">
+                    <div class="col-xl-6" th:each="filial:${filiales}">
+                        <article class="panel h-100">
+                            <h2 th:text="#{filial.unidad}+' '+${filial.numero}">
+                            </h2>
+                            <p class="ayuda" th:text="${filial.torre.nombre}+' - '+${filial.tipoFilial.nombrePara(#locale.language)}">
+                            </p>
+                            <div class="d-flex gap-2 mb-4">
+                                <span class="badge bg-warning-subtle text-dark" th:text="#{${filial.relacionUsuario}}">
+                                </span>
+                                <span class="badge bg-success-subtle text-success-emphasis" th:if="${filial.viveUsuario}" th:text="#{relacion.vive}">
+                                </span>
+                            </div>
+                            <dl class="row mb-0">
+                                <dt class="col-sm-5" th:text="#{filial.ocupacion}">
+                                </dt>
+                                <dd class="col-sm-7" th:text="#{${filial.ocupacion}}">
+                                </dd>
+                                <dt class="col-sm-5" th:text="#{misFiliales.parqueos}">
+                                </dt>
+                                <dd class="col-sm-7">
+                                    <span th:if="${#lists.isEmpty(filial.parqueosAsignados)}" th:text="#{misFiliales.sinParqueos}">
+                                    </span>
+                                    <span class="badge text-bg-light me-1" th:each="asignacion:${filial.parqueosAsignados}" th:text="${asignacion.parqueo.codigo}">
+                                    </span>
+                                </dd>
+                            </dl>
+                            <p class="ayuda mb-0" th:if="${#lists.isEmpty(filial.alquileresVigentes)}" th:text="#{misFiliales.sinAlquiler}">
+                            </p>
+                            <div th:each="alquiler:${filial.alquileresVigentes}">
+                                <dl class="row mb-0">
+                                    <dt class="col-sm-5" th:text="#{misFiliales.periodo}">
+                                    </dt>
+                                    <dd class="col-sm-7" th:text="${#temporals.format(alquiler.fechaInicio,'dd/MM/yyyy')}+' - '+${#temporals.format(alquiler.fechaFin,'dd/MM/yyyy')}">
+                                    </dd>
+                                    <dt class="col-sm-5" th:if="${filial.propietarioUsuario}" th:text="#{misFiliales.inquilinos}">
+                                    </dt>
+                                    <dd class="col-sm-7" th:if="${filial.propietarioUsuario}">
+                                        <div th:each="persona:${alquiler.inquilinos}" th:text="${persona.nombreCompleto}">
+                                        </div>
+                                    </dd>
+                                </dl>
+                            </div>
+                        </article>
+                    </div>
+                </div>
+                <p class="alert alert-info mt-4 mb-0" th:text="#{misFiliales.ayuda}">
+                </p>
+            </div>
+        </main>
+    </body>
+</html>
