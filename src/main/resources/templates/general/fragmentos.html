@@ -21,6 +21,12 @@
                 </span>
             </a>
             <nav th:aria-label="#{nav.principal}">
+                <a th:href="@{/dashboard}" sec:authorize="hasRole('Administrador')"
+                   th:classappend="${activa=='dashboard'}?'active'"
+                   th:attr="aria-current=${activa=='dashboard'?'page':null}">
+                    <i class="fa-solid fa-chart-simple" aria-hidden="true"></i>
+                    <span th:text="#{dashboard.titulo}"></span>
+                </a>
                 <a th:href="@{/usuario/listado}" sec:authorize="hasRole('Administrador')"
                    th:classappend="${activa=='usuarios'}?'active'"
                    th:attr="aria-current=${activa=='usuarios'?'page':null}">
@@ -141,6 +147,18 @@
                    th:attr="aria-current=${activa=='misReportes'?'page':null}">
                     <i class="fa-solid fa-list-check" aria-hidden="true"></i>
                     <span th:text="#{mantenimiento.misReportes}"></span>
+                </a>
+                <a th:href="@{/reserva/nueva}" sec:authorize="hasRole('Residente')"
+                   th:classappend="${activa=='nuevaReserva'}?'active'"
+                   th:attr="aria-current=${activa=='nuevaReserva'?'page':null}">
+                    <i class="fa-regular fa-calendar-plus" aria-hidden="true"></i>
+                    <span th:text="#{reserva.nueva}"></span>
+                </a>
+                <a th:href="@{/reserva/mis-reservas}" sec:authorize="hasRole('Residente')"
+                   th:classappend="${activa=='misReservas'}?'active'"
+                   th:attr="aria-current=${activa=='misReservas'?'page':null}">
+                    <i class="fa-regular fa-calendar-days" aria-hidden="true"></i>
+                    <span th:text="#{reserva.misReservas}"></span>
                 </a>
                 <a th:href="@{/nota/listado}" sec:authorize="hasRole('Guarda') or hasRole('Administrador')"
                    th:classappend="${activa=='notas'}?'active'"

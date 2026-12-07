@@ -6,6 +6,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface ReporteMantenimientoRepository extends JpaRepository<ReporteMantenimiento, Integer> {
 
+    long countByEstadoReporteNombre(String nombre);
+
     List<ReporteMantenimiento> findByPersonaIdPersonaOrderByFechaReporteDescIdReporteMantenimientoDesc(Integer idPersona);
 
     List<ReporteMantenimiento> findAllByOrderByFechaReporteDescIdReporteMantenimientoDesc();

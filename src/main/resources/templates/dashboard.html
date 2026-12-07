@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head('dashboard.titulo')}"></head>
+    <body>
+        <a class="visually-hidden-focusable skip" href="#contenido" th:text="#{nav.saltar}"></a>
+        <aside th:replace="~{general/fragmentos :: menu('dashboard')}"></aside>
+        <main class="main">
+            <header th:replace="~{general/fragmentos :: barra('dashboard.titulo')}"></header>
+            <div class="contenido" id="contenido">
+                <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 g-3 mb-4">
+                    <div th:replace="~{dashboard :: indicador('dashboard.ocupadas', ${ocupadas})}"></div>
+                    <div th:replace="~{dashboard :: indicador('dashboard.desocupadas', ${desocupadas})}"></div>
+                    <div th:replace="~{dashboard :: indicador('dashboard.visitas', ${#lists.size(visitas)})}"></div>
+                    <div th:replace="~{dashboard :: indicador('dashboard.parqueos', ${parqueos})}"></div>
+                    <div th:replace="~{dashboard :: indicador('dashboard.pendientes', ${pendientes})}"></div>
+                    <div th:replace="~{dashboard :: indicador('dashboard.reservas', ${#lists.size(reservas)})}"></div>
+                </div>
+                <div class="row g-3">
+                    <div class="col-lg-6">
+                        <section class="panel h-100">
+                            <h2 th:text="#{dashboard.visitas}"></h2>
+                            <p class="ayuda mb-0" th:if="${#lists.isEmpty(visitas)}" th:text="#{dashboard.sinVisitas}"></p>
+                            <ul class="list-group list-group-flush" th:unless="${#lists.isEmpty(visitas)}">
+                                <li class="list-group-item px-0 d-flex justify-content-between gap-2" th:each="visita:${visitas}">
+                                    <span th:text="${visita.visitante.persona.nombreCompleto}"></span>
+                                    <span class="ayuda" th:text="${visita.filial.numero + ' - ' + #temporals.format(visita.fechaIngreso, 'dd/MM HH:mm')}"></span>
+                                </li>
+                            </ul>
+                        </section>
+                    </div>
+                    <div class="col-lg-6">
+                        <section class="panel h-100">
+                            <h2 th:text="#{dashboard.reservas}"></h2>
+                            <p class="ayuda mb-0" th:if="${#lists.isEmpty(reservas)}" th:text="#{dashboard.sinReservas}"></p>
+                            <ul class="list-group list-group-flush" th:unless="${#lists.isEmpty(reservas)}">
+                                <li class="list-group-item px-0 d-flex justify-content-between gap-2" th:each="reserva:${reservas}">
+                                    <span th:text="${reserva.areaComun.nombre}"></span>
+                                    <span class="ayuda text-nowrap"
+                                          th:text="${#temporals.format(reserva.horaInicio, 'HH:mm')} + ' - ' + ${#temporals.format(reserva.horaFin, 'HH:mm')}"></span>
+                                </li>
+                            </ul>
+                        </section>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+    <th:block th:if="${false}">
+        <div class="col" th:fragment="indicador(titulo, cantidad)">
+            <section class="panel h-100">
+                <h2 class="fs-6 mb-1" th:text="#{${titulo}}"></h2>
+                <p class="fs-3 fw-bold mb-0" th:text="${cantidad}"></p>
+            </section>
+        </div>
+    </th:block>
+</body>
+</html>

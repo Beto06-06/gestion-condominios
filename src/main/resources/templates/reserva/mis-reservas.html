@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head('reserva.misReservas')}"></head>
+    <body>
+        <a class="visually-hidden-focusable skip" href="#contenido" th:text="#{nav.saltar}"></a>
+        <aside th:replace="~{general/fragmentos :: menu('misReservas')}"></aside>
+        <main class="main">
+            <header th:replace="~{general/fragmentos :: barra('reserva.misReservas')}"></header>
+            <div class="contenido" id="contenido">
+                <section th:replace="~{general/fragmentos :: mensajes}"></section>
+                <div class="alert alert-warning" role="status" th:if="${avisoCorreo}" th:text="${avisoCorreo}"></div>
+                <div class="d-flex justify-content-end mb-3">
+                    <a class="btn btn-primary" th:href="@{/reserva/nueva}" th:text="#{reserva.nueva}"></a>
+                </div>
+                <section th:replace="~{reserva/mis-reservas :: tabla('reserva.proximas', ${proximas}, true)}"></section>
+                <section th:replace="~{reserva/mis-reservas :: tabla('reserva.pasadas', ${pasadas}, false)}"></section>
+            </div>
+        </main>
+
+        <th:block th:if="${false}">
+            <section class="panel mb-3" th:fragment="tabla(titulo, reservas, permiteCancelar)">
+                <h2 th:text="#{${titulo}}"></h2>
+                <p class="ayuda mb-0" th:if="${#lists.isEmpty(reservas)}" th:text="#{reserva.vacio}"></p>
+                <div class="table-responsive" th:unless="${#lists.isEmpty(reservas)}">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col" th:text="#{mantenimiento.area}"></th>
+                                <th scope="col" th:text="#{reserva.fecha}"></th>
+                                <th scope="col" th:text="#{reserva.horario}"></th>
+                                <th scope="col" th:text="#{reserva.estado}"></th>
+                                <th scope="col" th:if="${permiteCancelar}" th:text="#{reserva.acciones}"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="reserva:${reservas}">
+                                <td th:text="${reserva.areaComun.nombre}"></td>
+                                <td th:text="${#temporals.format(reserva.fecha, 'dd/MM/yyyy')}"></td>
+                                <td th:text="${#temporals.format(reserva.horaInicio, 'HH:mm')} + ' - ' + ${#temporals.format(reserva.horaFin, 'HH:mm')}"></td>
+                                <td><span class="badge" th:classappend="${reserva.confirmada} ? 'text-bg-success' : 'text-bg-secondary'"
+                                          th:text="${reserva.confirmada} ? #{reserva.confirmada} : #{reserva.canceladaEstado}"></span></td>
+                                <td th:if="${permiteCancelar}">
+                                    <form th:if="${reserva.confirmada}" method="post" th:action="@{/reserva/cancelar}"
+                                          th:attr="data-mensaje=#{reserva.confirmarCancelacion}"
+                                          onsubmit="return window.confirm(this.dataset.mensaje);">
+                                        <input type="hidden" name="idReserva" th:value="${reserva.idReserva}">
+                                        <button class="btn btn-sm btn-outline-danger" type="submit" th:text="#{accion.cancelar}"></button>
+                                    </form>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </th:block>
+    </body>
+</html>

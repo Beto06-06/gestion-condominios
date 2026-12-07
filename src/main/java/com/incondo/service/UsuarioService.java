@@ -84,7 +84,7 @@ public class UsuarioService {
     public String inicio() {
         var usuario = getActual();
         if (tieneRol(usuario, "Administrador")) {
-            return "/persona/listado";
+            return "/dashboard";
         }
         if (tieneRol(usuario, "Guarda")) {
             return "/visita/dentro";
