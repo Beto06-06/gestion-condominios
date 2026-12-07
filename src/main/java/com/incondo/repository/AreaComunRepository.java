@@ -9,9 +9,13 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface AreaComunRepository extends JpaRepository<AreaComun, Integer> {
 
-    List<AreaComun> findAllByOrderByNombreAsc();
+    List<AreaComun> findByCondominioIdCondominioOrderByNombreAsc(Integer idCondominio);
 
-    List<AreaComun> findByActivoTrueOrderByNombreAsc();
+    List<AreaComun> findByActivoTrueAndCondominioIdCondominioOrderByNombreAsc(Integer idCondominio);
 
-    Optional<AreaComun> findByNombreIgnoreCase(String nombre);
+    Optional<AreaComun> findByNombreIgnoreCaseAndCondominioIdCondominio(String nombre, Integer idCondominio);
+
+    java.util.Optional<AreaComun> findByIdAreaComunAndCondominioIdCondominio(Integer idAreaComun, Integer idCondominio);
+
+    boolean existsByIdAreaComunAndCondominioIdCondominio(Integer idAreaComun, Integer idCondominio);
 }

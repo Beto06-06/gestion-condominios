@@ -24,6 +24,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class VisitaController {
 
     private final VisitaService visitaService;
+    private final PersonaService personaService;
     private final UsuarioService usuarioService;
     private final FilialService filialService;
     private final EmpleadoService empleadoService;
@@ -35,16 +36,16 @@ public class VisitaController {
     }
 
     private void cargar(Model model, String cedula, boolean llegaEnVehiculo, String placa,
-            Integer idFilial, Integer idEmpleadoPuesto, Integer idParqueo) {
+            Integer idFilial, Integer idParqueo) {
         model.addAttribute("filiales", filialService.listarActivas());
-        model.addAttribute("guardas", empleadoService.getGuardas());
+        var guarda = empleadoService.buscarGuardaActual();
+        model.addAttribute("guardaActual", guarda.map(asignacion -> asignacion.getEmpleado().getPersona().getNombreCompleto()).orElse(null));
         model.addAttribute("parqueosDisponibles", parqueoService.listarDisponiblesVisita());
         model.addAttribute("personaExistente", visitaService.buscarPersona(cedula).isPresent());
         model.addAttribute("visitanteDentro", visitaService.estaDentro(cedula));
         model.addAttribute("llegaEnVehiculo", llegaEnVehiculo);
         model.addAttribute("placa", placa);
         model.addAttribute("idFilialSeleccionada", idFilial);
-        model.addAttribute("idGuardaSeleccionado", idEmpleadoPuesto);
         model.addAttribute("idParqueoSeleccionado", idParqueo);
         model.addAttribute("ahora", LocalDateTime.now());
         model.addAttribute("rutaIdioma", "/visita/registro");
@@ -56,7 +57,6 @@ public class VisitaController {
             @RequestParam(defaultValue = "false") boolean llegaEnVehiculo,
             @RequestParam(defaultValue = "") String placa,
             @RequestParam(required = false) Integer idFilial,
-            @RequestParam(required = false) Integer idEmpleadoPuesto,
             @RequestParam(required = false) Integer idParqueo, Model model) {
         if (!usuarioService.sesionVigente()) {
             return "acceso_denegado";
@@ -64,9 +64,14 @@ public class VisitaController {
         var persona = visitaService.buscarPersona(cedula).orElse(new Persona());
         if (persona.getIdPersona() == null) {
             persona.setCedula(PersonaService.cedulaNormalizada(cedula));
+            var nombreSugerido = personaService.sugerirNombre(cedula);
+            if (nombreSugerido.isPresent()) {
+                persona.setNombreCompleto(nombreSugerido.get());
+                model.addAttribute("nombreSugerido", true);
+            }
         }
         model.addAttribute("persona", persona);
-        cargar(model, cedula, llegaEnVehiculo, placa, idFilial, idEmpleadoPuesto, idParqueo);
+        cargar(model, cedula, llegaEnVehiculo, placa, idFilial, idParqueo);
         return "visita/registro";
     }
 
@@ -145,7 +150,6 @@ public class VisitaController {
     @PostMapping("/guardar")
     public String guardar(@Valid Persona persona, BindingResult bindingResult,
             @RequestParam(required = false) Integer idFilial,
-            @RequestParam(required = false) Integer idEmpleadoPuesto,
             @RequestParam(defaultValue = "false") boolean llegaEnVehiculo,
             @RequestParam(defaultValue = "") String placa,
             @RequestParam(required = false) Integer idParqueo,
@@ -157,7 +161,7 @@ public class VisitaController {
         String clave = "mensaje.visitaRegistrada";
         if (!bindingResult.hasErrors()) {
             try {
-                var visita = visitaService.save(persona, idFilial, idEmpleadoPuesto, llegaEnVehiculo, placa, idParqueo);
+                var visita = visitaService.save(persona, idFilial, llegaEnVehiculo, placa, idParqueo);
                 redirectAttributes.addFlashAttribute("visitaRegistrada", visita);
             } catch (IllegalArgumentException exception) {
                 titulo = "error";
@@ -178,7 +182,7 @@ public class VisitaController {
             }
             model.addAttribute(titulo, mensaje(clave, locale));
         }
-        cargar(model, persona.getCedula(), llegaEnVehiculo, placa, idFilial, idEmpleadoPuesto, idParqueo);
+        cargar(model, persona.getCedula(), llegaEnVehiculo, placa, idFilial, idParqueo);
         return "visita/registro";
     }
 }

@@ -19,5 +19,5 @@ public interface ReservaRepository extends JpaRepository<Reserva, Integer> {
     @Query("SELECT COUNT(r) FROM Reserva r WHERE r.areaComun.idAreaComun = :idAreaComun AND r.fecha = :fecha AND r.estadoReserva.nombre = 'Confirmada' AND r.horaInicio < :horaFin AND r.horaFin > :horaInicio")
     long contarChoques(Integer idAreaComun, LocalDate fecha, LocalTime horaInicio, LocalTime horaFin);
 
-    List<Reserva> findByFechaAndEstadoReservaNombreOrderByHoraInicioAscIdReservaAsc(LocalDate fecha, String estado);
+    List<Reserva> findByFechaAndEstadoReservaNombreAndAreaComunCondominioIdCondominioOrderByHoraInicioAscIdReservaAsc(LocalDate fecha, String estado, Integer idCondominio);
 }

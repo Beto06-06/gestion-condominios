@@ -11,5 +11,7 @@ public interface VehiculoFilialRepository extends JpaRepository<VehiculoFilial, 
 
     List<VehiculoFilial> findByPersonaIdPersonaAndActivoTrueOrderByVehiculoPlacaAsc(Integer idPersona);
 
+    Optional<VehiculoFilial> findByIdVehiculoFilialAndPersonaIdPersonaAndActivoTrue(Integer idVehiculoFilial, Integer idPersona);
+
     Optional<VehiculoFilial> findByVehiculoIdVehiculo(Integer idVehiculo);
 }

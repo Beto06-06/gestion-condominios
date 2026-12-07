@@ -19,6 +19,10 @@ public class Vehiculo implements Serializable {
     @Column(name = "id_vehiculo")
     private Integer idVehiculo;
 
+    @ManyToOne
+    @JoinColumn(name = "id_condominio", nullable = false)
+    private Condominio condominio;
+
     @Column(name = "placa")
     @NotBlank(message = "{validacion.requerido}")
     @Size(max = 20, message = "{validacion.longitud}")

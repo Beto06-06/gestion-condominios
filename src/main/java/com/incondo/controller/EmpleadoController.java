@@ -47,7 +47,14 @@ public class EmpleadoController {
         }
         cargarDatosListado(model, puesto);
         model.addAttribute("editar", editar);
-        var asignacion = editar == null ? new EmpleadoPuesto() : empleadoService.getAsignacion(editar);
+        var asignacion = new EmpleadoPuesto();
+        if (editar != null) {
+            try {
+                asignacion = empleadoService.getAsignacion(editar);
+            } catch (IllegalArgumentException exception) {
+                return "acceso_denegado";
+            }
+        }
         model.addAttribute("asignacionForm", asignacion);
         model.addAttribute("persona", editar == null ? new Persona() : asignacion.getEmpleado().getPersona());
         return "empleado/listado";

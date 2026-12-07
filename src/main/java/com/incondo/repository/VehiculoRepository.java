@@ -8,5 +8,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface VehiculoRepository extends JpaRepository<Vehiculo, Integer> {
 
-    Optional<Vehiculo> findByPlacaIgnoreCase(String placa);
+    Optional<Vehiculo> findByPlacaIgnoreCaseAndCondominioIdCondominio(String placa, Integer idCondominio);
+
+    java.util.Optional<Vehiculo> findByIdVehiculoAndCondominioIdCondominio(Integer idVehiculo, Integer idCondominio);
 }

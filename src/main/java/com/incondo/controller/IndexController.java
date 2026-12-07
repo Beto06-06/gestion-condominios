@@ -1,5 +1,6 @@
 package com.incondo.controller;
 
+import com.incondo.service.AccesoService;
 import com.incondo.service.DashboardService;
 import com.incondo.service.UsuarioService;
 import lombok.RequiredArgsConstructor;
@@ -12,15 +13,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 @RequiredArgsConstructor
 public class IndexController {
 
+    private final AccesoService accesoService;
     private final UsuarioService usuarioService;
     private final DashboardService dashboardService;
 
     @GetMapping("/")
     public String inicio() {
-        if (!usuarioService.sesionVigente()) {
-            return "acceso_denegado";
-        }
-        return "redirect:" + usuarioService.inicio();
+        return "redirect:" + accesoService.inicio();
     }
 
     @GetMapping("/dashboard")

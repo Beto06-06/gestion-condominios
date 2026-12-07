@@ -17,6 +17,11 @@ public class Filial implements Serializable {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id_filial")
     private Integer idFilial;
+
+    @ManyToOne
+    @JoinColumn(name = "id_condominio", nullable = false)
+    private Condominio condominio;
+
     @NotBlank(message = "{validacion.requerido}")
     @Size(max = 30, message = "{validacion.longitud}")
     @Column(name = "numero")

@@ -17,12 +17,16 @@ public interface AlquilerRepository extends JpaRepository<Alquiler, Integer> {
             WHERE a.filial.idFilial = :idFilial
             AND a.idAlquiler <> :idAlquiler
             AND a.fechaInicio <= :fin
-            AND ((a.fechaSalida IS NULL AND a.fechaFin >= :inicio) OR a.fechaSalida > :inicio)
+            AND ((a.fechaSalida IS NULL AND a.fechaFin >= :inicio)
+            OR (a.fechaSalida > a.fechaInicio AND a.fechaSalida > :inicio))
             """)
     long contarTraslapes(Integer idFilial, Integer idAlquiler, LocalDate inicio, LocalDate fin);
 
-    java.util.List<Alquiler> findAllByOrderByFechaInicioDescIdAlquilerDesc();
+    java.util.List<Alquiler> findByFilialCondominioIdCondominioOrderByFechaInicioDescIdAlquilerDesc(Integer idCondominio);
 
-    java.util.List<Alquiler> findByFilialIdFilialOrderByFechaInicioDescIdAlquilerDesc(Integer idFilial);
+    java.util.List<Alquiler> findByFilialIdFilialAndFilialCondominioIdCondominioOrderByFechaInicioDescIdAlquilerDesc(Integer idFilial, Integer idCondominio);
 
+    java.util.Optional<Alquiler> findByIdAlquilerAndFilialCondominioIdCondominio(Integer idAlquiler, Integer idCondominio);
+
+    boolean existsByIdAlquilerAndFilialCondominioIdCondominio(Integer idAlquiler, Integer idCondominio);
 }

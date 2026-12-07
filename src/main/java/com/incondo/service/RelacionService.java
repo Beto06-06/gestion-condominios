@@ -11,6 +11,8 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class RelacionService {
 
+    private final AccesoService accesoService;
+
     private final PersonaFilialRepository personaFilialRepository;
     private final AlquilerInquilinoRepository alquilerInquilinoRepository;
     private final PersonaRepository personaRepository;
@@ -19,19 +21,19 @@ public class RelacionService {
 
     @Transactional(readOnly = true)
     public List<PersonaFilial> porPersona(Integer idPersona) {
-        return personaFilialRepository.findByPersonaIdPersonaOrderByFilialNumeroAsc(idPersona);
+        return personaFilialRepository.findByPersonaIdPersonaAndPersonaCondominioIdCondominioOrderByFilialNumeroAsc(idPersona, accesoService.idCondominio());
     }
 
     @Transactional(readOnly = true)
     public List<PersonaFilial> porFilial(Integer idFilial) {
-        return personaFilialRepository.findByFilialIdFilialOrderByPersonaNombreCompletoAsc(idFilial);
+        return personaFilialRepository.findByFilialIdFilialAndFilialCondominioIdCondominioOrderByPersonaNombreCompletoAsc(idFilial, accesoService.idCondominio());
     }
 
     @Transactional(readOnly = true)
     public List<AlquilerInquilino> alquileresVigentes(Integer idPersona) {
         var hoy = java.time.LocalDate.now();
         List<AlquilerInquilino> vigentes = new ArrayList<>();
-        for (AlquilerInquilino relacion : alquilerInquilinoRepository.findByPersonaIdPersona(idPersona)) {
+        for (AlquilerInquilino relacion : alquilerInquilinoRepository.findByPersonaIdPersonaAndPersonaCondominioIdCondominio(idPersona, accesoService.idCondominio())) {
             Alquiler alquiler = relacion.getAlquiler();
             if (alquiler.getFechaSalida() == null
                     && !alquiler.getFechaInicio().isAfter(hoy)
@@ -44,14 +46,11 @@ public class RelacionService {
 
     @Transactional
     public void save(Integer idPersonaFilial, Integer idPersona, Integer idFilial, Integer idTipoRelacion, boolean viveEnFilial) {
-        if (personaFilialRepository.existsByPersonaIdPersonaAndFilialIdFilialAndIdPersonaFilialNot(idPersona, idFilial, idPersonaFilial == null ? 0 : idPersonaFilial)) {
-            throw new IllegalArgumentException("error.relacionDuplicada");
-        }
         PersonaFilial relacion;
         if (idPersonaFilial == null) {
             relacion = new PersonaFilial();
         } else {
-            var busquedaRelacion = personaFilialRepository.findById(idPersonaFilial);
+            var busquedaRelacion = personaFilialRepository.findByIdPersonaFilialAndFilialCondominioIdCondominio(idPersonaFilial, accesoService.idCondominio());
             if (!busquedaRelacion.isPresent()) {
                 throw new IllegalArgumentException("error.noExiste");
             }
@@ -60,16 +59,19 @@ public class RelacionService {
         if (idPersonaFilial != null && !relacion.getFilial().getIdFilial().equals(idFilial)) {
             throw new IllegalArgumentException("error.campos");
         }
-        var busquedaPersona = personaRepository.findById(idPersona);
+        var busquedaPersona = personaRepository.findByIdPersonaAndCondominioIdCondominio(idPersona, accesoService.idCondominio());
         if (!busquedaPersona.isPresent()) {
             throw new IllegalArgumentException("error.noExiste");
         }
         relacion.setPersona(busquedaPersona.get());
-        var busquedaFilial = filialRepository.findById(idFilial);
+        var busquedaFilial = filialRepository.findByIdFilialAndCondominioIdCondominio(idFilial, accesoService.idCondominio());
         if (!busquedaFilial.isPresent()) {
             throw new IllegalArgumentException("error.noExiste");
         }
         relacion.setFilial(busquedaFilial.get());
+        if (personaFilialRepository.existsByPersonaIdPersonaAndFilialIdFilialAndIdPersonaFilialNot(idPersona, idFilial, idPersonaFilial == null ? 0 : idPersonaFilial)) {
+            throw new IllegalArgumentException("error.relacionDuplicada");
+        }
         var busquedaTipo = tipoRelacionRepository.findById(idTipoRelacion);
         if (!busquedaTipo.isPresent()) {
             throw new IllegalArgumentException("error.campos");
@@ -82,7 +84,7 @@ public class RelacionService {
 
     @Transactional
     public void eliminar(Integer idPersonaFilial, Integer idFilial) {
-        var busquedaRelacion = personaFilialRepository.findById(idPersonaFilial);
+        var busquedaRelacion = personaFilialRepository.findByIdPersonaFilialAndFilialCondominioIdCondominio(idPersonaFilial, accesoService.idCondominio());
         if (!busquedaRelacion.isPresent()) {
             throw new IllegalArgumentException("error.noExiste");
         }
@@ -106,7 +108,7 @@ public class RelacionService {
 
     @Transactional(readOnly = true)
     public PersonaFilial getRelacion(Integer idPersonaFilial, Integer idFilial) {
-        var busquedaRelacion = personaFilialRepository.findById(idPersonaFilial);
+        var busquedaRelacion = personaFilialRepository.findByIdPersonaFilialAndFilialCondominioIdCondominio(idPersonaFilial, accesoService.idCondominio());
         if (!busquedaRelacion.isPresent()) {
             throw new IllegalArgumentException("error.noExiste");
         }

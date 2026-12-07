@@ -16,6 +16,8 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class MantenimientoService {
 
+    private final AccesoService accesoService;
+
     private static final String PENDIENTE = "Pendiente";
     private static final String EN_PROCESO = "En proceso";
     private static final String FINALIZADO = "Finalizado";
@@ -57,16 +59,16 @@ public class MantenimientoService {
     public List<ReporteMantenimiento> listar(Integer idEstadoReporte) {
         verificarAdministrador();
         if (idEstadoReporte == null) {
-            return reporteRepository.findAllByOrderByFechaReporteDescIdReporteMantenimientoDesc();
+            return reporteRepository.findByPersonaCondominioIdCondominioOrderByFechaReporteDescIdReporteMantenimientoDesc(accesoService.idCondominio());
         }
         buscarEstado(idEstadoReporte);
-        return reporteRepository.findByEstadoReporteIdEstadoReporteOrderByFechaReporteDescIdReporteMantenimientoDesc(idEstadoReporte);
+        return reporteRepository.findByEstadoReporteIdEstadoReporteAndPersonaCondominioIdCondominioOrderByFechaReporteDescIdReporteMantenimientoDesc(idEstadoReporte, accesoService.idCondominio());
     }
 
     @Transactional(readOnly = true)
     public ReporteMantenimiento get(Integer idReporteMantenimiento) {
         verificarAdministrador();
-        return reporteRepository.findById(idReporteMantenimiento)
+        return reporteRepository.findByIdReporteMantenimientoAndPersonaCondominioIdCondominio(idReporteMantenimiento, accesoService.idCondominio())
                 .orElseThrow(() -> new IllegalArgumentException("error.noExiste"));
     }
 

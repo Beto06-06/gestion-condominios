@@ -24,7 +24,7 @@
                         <article class="panel h-100">
                             <h2 th:text="#{filial.unidad}+' '+${filial.numero}">
                             </h2>
-                            <p class="ayuda" th:text="${filial.torre.nombre}+' - '+${@messageSource.getMessage('catalogo.tipo.'+filial.tipoFilial.idTipoFilial,null,filial.tipoFilial.nombre,#locale)}">
+                            <p class="ayuda" th:text="${filial.torre.nombre}+' - '+${filial.tipoFilial.nombrePara(#locale.language)}">
                             </p>
                             <div class="d-flex gap-2 mb-4">
                                 <span class="badge bg-warning-subtle text-dark" th:text="#{${filial.relacionUsuario}}">

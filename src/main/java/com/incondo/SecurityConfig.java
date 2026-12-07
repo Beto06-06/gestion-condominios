@@ -8,6 +8,8 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextRepository;
 
 @Configuration
 public class SecurityConfig {
@@ -21,9 +23,12 @@ public class SecurityConfig {
     };
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityContextRepository securityContextRepository) throws Exception {
+        http.securityContext(context -> context.securityContextRepository(securityContextRepository));
         http.authorizeHttpRequests(requests -> requests
                 .requestMatchers(PUBLIC_URLS).permitAll()
+                .requestMatchers("/super-admin", "/super-admin/**").hasRole("SuperAdmin")
+                .requestMatchers("/seleccionar-condominio").hasRole("Seleccion")
                 .requestMatchers(ADMIN_URLS).hasRole("Administrador")
                 .requestMatchers("/visita/**", "/nota/guardar").hasRole("Guarda")
                 .requestMatchers("/nota/**").hasAnyRole("Guarda", "Administrador")
@@ -38,6 +43,11 @@ public class SecurityConfig {
                         .invalidateHttpSession(true).deleteCookies("JSESSIONID").permitAll())
                 .exceptionHandling(exceptions -> exceptions.accessDeniedPage("/acceso_denegado"));
         return http.build();
+    }
+
+    @Bean
+    public SecurityContextRepository securityContextRepository() {
+        return new HttpSessionSecurityContextRepository();
     }
 
     @Bean

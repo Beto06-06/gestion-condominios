@@ -12,6 +12,8 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class VehiculoService {
 
+    private final AccesoService accesoService;
+
     private final VehiculoRepository vehiculoRepository;
     private final VehiculoFilialRepository vehiculoFilialRepository;
     private final UsuarioService usuarioService;
@@ -26,15 +28,8 @@ public class VehiculoService {
     @Transactional(readOnly = true)
     public VehiculoFilial getPropio(Integer idVehiculoFilial) {
         var persona = usuarioService.getResidente().getPersona();
-        var resultado = vehiculoFilialRepository.findById(idVehiculoFilial);
-        if (!resultado.isPresent()) {
-            throw new IllegalArgumentException("error.noExiste");
-        }
-        var relacion = resultado.get();
-        if (!relacion.isActivo() || !relacion.getPersona().getIdPersona().equals(persona.getIdPersona())) {
-            throw new IllegalStateException("error.vehiculoAjeno");
-        }
-        return relacion;
+        return vehiculoFilialRepository.findByIdVehiculoFilialAndPersonaIdPersonaAndActivoTrue(idVehiculoFilial, persona.getIdPersona())
+                .orElseThrow(() -> new IllegalStateException("error.vehiculoAjeno"));
     }
 
     private void normalizar(Vehiculo formulario) {
@@ -48,7 +43,7 @@ public class VehiculoService {
     }
 
     private VehiculoFilial obtenerRelacion(String placa) {
-        var vehiculoExistente = vehiculoRepository.findByPlacaIgnoreCase(placa);
+        var vehiculoExistente = vehiculoRepository.findByPlacaIgnoreCaseAndCondominioIdCondominio(placa, accesoService.idCondominio());
         if (!vehiculoExistente.isPresent()) {
             return new VehiculoFilial();
         }
@@ -71,6 +66,7 @@ public class VehiculoService {
         vehiculo.setMarca(formulario.getMarca());
         vehiculo.setModelo(formulario.getModelo());
         vehiculo.setColor(formulario.getColor());
+        vehiculo.setCondominio(accesoService.getActual().getCondominio());
         vehiculo = vehiculoRepository.save(vehiculo);
         vehiculoRepository.flush();
         return vehiculo;

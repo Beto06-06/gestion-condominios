@@ -1,9 +1,6 @@
 package com.incondo.domain;
 
 import jakarta.persistence.*;
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
 import java.io.Serializable;
 import java.util.HashSet;
 import java.util.Set;
@@ -27,14 +24,17 @@ public class Usuario implements Serializable {
     @JoinColumn(name = "id_persona", nullable = false)
     private Persona persona;
 
-    @NotBlank(message = "{validacion.requerido}")
-    @Email(message = "{validacion.correo}")
-    @Size(max = 150, message = "{validacion.longitud}")
-    @Column(name = "correo")
-    private String correo;
+    @ManyToOne
+    @JoinColumn(name = "id_cuenta", nullable = false)
+    private Cuenta cuenta;
 
-    @Column(name = "contrasena")
-    private String contrasena;
+    @ManyToOne
+    @JoinColumn(name = "id_condominio", nullable = false)
+    private Condominio condominio;
+
+    public String getCorreo() {
+        return cuenta.getCorreo();
+    }
 
     @Column(name = "activo")
     private boolean activo;

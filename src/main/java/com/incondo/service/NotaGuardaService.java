@@ -13,6 +13,8 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class NotaGuardaService {
 
+    private final AccesoService accesoService;
+
     private final NotaGuardaRepository notaGuardaRepository;
     private final PrioridadNotaRepository prioridadNotaRepository;
     private final EmpleadoPuestoRepository empleadoPuestoRepository;
@@ -93,8 +95,8 @@ public class NotaGuardaService {
     public List<NotaGuarda> listar(String estado, LocalDate fecha) {
         getUsuarioNotas(false);
         validarEstado(estado);
-        var notas = fecha == null ? notaGuardaRepository.findAllByOrderByFechaRegistroDescIdNotaGuardaDesc()
-                : notaGuardaRepository.findByFechaRegistroBetweenOrderByFechaRegistroDescIdNotaGuardaDesc(fecha.atStartOfDay(), fecha.atTime(23, 59, 59));
+        var notas = fecha == null ? notaGuardaRepository.listar(accesoService.idCondominio())
+                : notaGuardaRepository.buscarPorFecha(fecha.atStartOfDay(), fecha.atTime(23, 59, 59), accesoService.idCondominio());
         return ordenar(notas, estado);
     }
 
@@ -121,7 +123,7 @@ public class NotaGuardaService {
     @Transactional
     public void atender(Integer idNotaGuarda) {
         var usuario = getUsuarioNotas(false);
-        var resultado = notaGuardaRepository.findById(idNotaGuarda);
+        var resultado = notaGuardaRepository.findByIdNotaGuardaAndEmpleadoPuestoEmpleadoPersonaCondominioIdCondominio(idNotaGuarda, accesoService.idCondominio());
         if (!resultado.isPresent()) {
             throw new IllegalArgumentException("error.noExiste");
         }

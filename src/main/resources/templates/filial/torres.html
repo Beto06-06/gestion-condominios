@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head('torre.titulo')}"></head>
+    <body>
+        <a class="visually-hidden-focusable skip" href="#contenido" th:text="#{nav.saltar}"></a>
+        <aside th:replace="~{general/fragmentos :: menu('filiales')}"></aside>
+        <section th:replace="~{general/fragmentos :: confirmarEliminar(@{/filial/torres/eliminar}, 'idTorre', 'confirmacion.eliminar')}"></section>
+        <main class="main">
+            <header th:replace="~{general/fragmentos :: barra('torre.titulo')}"></header>
+            <div class="contenido" id="contenido">
+                <section th:replace="~{general/fragmentos :: mensajes}"></section>
+                <div class="mb-3">
+                    <a class="btn btn-outline-primary" th:href="@{/filial/listado}" th:text="#{torre.volver}"></a>
+                </div>
+                <div class="row g-4">
+                    <div class="col-xl-7">
+                        <div class="tabla">
+                            <table class="table align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th scope="col" th:text="#{torre.nombre}"></th>
+                                        <th scope="col" th:text="#{accion.acciones}"></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="opcion:${torres}">
+                                        <td th:text="${opcion.nombre}"></td>
+                                        <td>
+                                            <div class="acciones">
+                                                <a class="btn btn-sm btn-outline-primary"
+                                                   th:href="@{/filial/torres(editar=${opcion.idTorre})}"
+                                                   th:text="#{accion.editar}"></a>
+                                                <button type="button" class="btn btn-sm btn-outline-danger"
+                                                        data-bs-toggle="modal" data-bs-target="#confirmModal"
+                                                        th:data-bs-id="${opcion.idTorre}" th:data-bs-descripcion="${opcion.nombre}"
+                                                        th:text="#{accion.eliminar}"></button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(torres)}">
+                                        <td colspan="2" class="vacio" th:text="#{torre.vacio}"></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="col-xl-5">
+                        <section class="panel">
+                            <h2 th:text="${editar == null}?#{torre.nueva}:#{torre.editar}"></h2>
+                            <form method="post" th:action="@{/filial/torres/guardar}" th:object="${torre}">
+                                <input type="hidden" th:field="*{idTorre}">
+                                <div class="my-3">
+                                    <label class="form-label" for="nombre" th:text="#{torre.nombre}+' *'"></label>
+                                    <input class="form-control" th:field="*{nombre}" th:errorclass="is-invalid"
+                                           maxlength="60" required>
+                                    <div class="invalid-feedback" th:errors="*{nombre}"></div>
+                                </div>
+                                <div class="acciones">
+                                    <button class="btn btn-primary" th:text="#{accion.guardar}"></button>
+                                    <a class="btn btn-outline-primary" th:href="@{/filial/torres}" th:text="#{accion.cancelar}"></a>
+                                </div>
+                            </form>
+                        </section>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </body>
+</html>

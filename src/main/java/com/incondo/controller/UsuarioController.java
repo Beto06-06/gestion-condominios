@@ -1,5 +1,6 @@
 package com.incondo.controller;
 
+import com.incondo.domain.Cuenta;
 import com.incondo.domain.Usuario;
 import com.incondo.service.UsuarioService;
 import jakarta.validation.Valid;
@@ -33,6 +34,7 @@ public class UsuarioController {
         model.addAttribute("roles", usuarioService.getRoles());
         model.addAttribute("idUsuarioActual", usuarioService.getActual().getIdUsuario());
         model.addAttribute("editar", cuenta == null ? null : cuenta.getIdUsuario());
+        model.addAttribute("compartida", cuenta != null && usuarioService.cuentaCompartida(cuenta.getIdUsuario()));
         model.addAttribute("nombrePersona", cuenta == null ? "" : cuenta.getPersona().getNombreCompleto());
         model.addAttribute("personasDisponibles", cuenta == null ? usuarioService.getPersonasDisponibles() : List.of());
         model.addAttribute("idPersonaSeleccionada", idPersona);
@@ -49,7 +51,7 @@ public class UsuarioController {
         if (!usuarioService.sesionVigente()) {
             return "acceso_denegado";
         }
-        Usuario formulario = new Usuario();
+        Cuenta formulario = new Cuenta();
         Usuario cuenta = null;
         List<Integer> idsRoles = new ArrayList<>();
         if (editar != null) {
@@ -69,7 +71,7 @@ public class UsuarioController {
     }
 
     @PostMapping("/guardar")
-    public String guardar(@Valid Usuario usuario, BindingResult bindingResult,
+    public String guardar(@Valid @ModelAttribute("usuario") Cuenta usuario, BindingResult bindingResult,
             @RequestParam(required = false) Integer idUsuario, @RequestParam(required = false) Integer idPersona,
             @RequestParam(required = false) List<Integer> idsRoles,
             @RequestParam(name = "q", defaultValue = "") String busqueda,

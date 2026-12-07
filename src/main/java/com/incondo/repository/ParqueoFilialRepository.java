@@ -9,7 +9,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface ParqueoFilialRepository extends JpaRepository<ParqueoFilial, Integer> {
 
-    Optional<ParqueoFilial> findByParqueoIdParqueo(Integer idParqueo);
+    Optional<ParqueoFilial> findByParqueoIdParqueoAndParqueoCondominioIdCondominio(Integer idParqueo, Integer idCondominio);
 
-    List<ParqueoFilial> findByFilialIdFilialOrderByParqueoCodigoAsc(Integer idFilial);
+    List<ParqueoFilial> findByFilialIdFilialAndFilialCondominioIdCondominioOrderByParqueoCodigoAsc(Integer idFilial, Integer idCondominio);
 }

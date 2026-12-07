@@ -17,6 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class DashboardService {
 
+    private final AccesoService accesoService;
+
     private final FilialService filialService;
     private final ParqueoService parqueoService;
     private final VisitaRepository visitaRepository;
@@ -32,7 +34,7 @@ public class DashboardService {
     }
 
     public List<Visita> getVisitasDentro() {
-        return visitaRepository.findByFechaSalidaIsNullOrderByFechaIngresoDescIdVisitaDesc();
+        return visitaRepository.findByFechaSalidaIsNullAndFilialCondominioIdCondominioOrderByFechaIngresoDescIdVisitaDesc(accesoService.idCondominio());
     }
 
     public long getParqueosDisponibles() {
@@ -46,12 +48,12 @@ public class DashboardService {
     }
 
     public long getMantenimientosPendientes() {
-        return reporteRepository.countByEstadoReporteNombre("Pendiente");
+        return reporteRepository.countByEstadoReporteNombreAndPersonaCondominioIdCondominio("Pendiente", accesoService.idCondominio());
     }
 
     public List<Reserva> getReservasHoy() {
-        return reservaRepository.findByFechaAndEstadoReservaNombreOrderByHoraInicioAscIdReservaAsc(
-                LocalDate.now(), EstadoReserva.CONFIRMADA);
+        return reservaRepository.findByFechaAndEstadoReservaNombreAndAreaComunCondominioIdCondominioOrderByHoraInicioAscIdReservaAsc(
+                LocalDate.now(), EstadoReserva.CONFIRMADA, accesoService.idCondominio());
     }
 
     private long contarFiliales(boolean desocupadas) {

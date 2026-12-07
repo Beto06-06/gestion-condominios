@@ -13,19 +13,21 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class AreaComunService {
 
+    private final AccesoService accesoService;
+
     private final AreaComunRepository areaComunRepository;
 
     @Transactional(readOnly = true)
     public List<AreaComun> getAreas(boolean soloActivas) {
         if (soloActivas) {
-            return areaComunRepository.findByActivoTrueOrderByNombreAsc();
+            return areaComunRepository.findByActivoTrueAndCondominioIdCondominioOrderByNombreAsc(accesoService.idCondominio());
         }
-        return areaComunRepository.findAllByOrderByNombreAsc();
+        return areaComunRepository.findByCondominioIdCondominioOrderByNombreAsc(accesoService.idCondominio());
     }
 
     @Transactional(readOnly = true)
     public AreaComun get(Integer idAreaComun) {
-        var resultado = areaComunRepository.findById(idAreaComun);
+        var resultado = areaComunRepository.findByIdAreaComunAndCondominioIdCondominio(idAreaComun, accesoService.idCondominio());
         if (!resultado.isPresent()) {
             throw new IllegalArgumentException("error.noExiste");
         }
@@ -35,7 +37,7 @@ public class AreaComunService {
     @Transactional
     public void save(AreaComun formulario) {
         String nombre = PersonaService.texto(formulario.getNombre());
-        var resultado = areaComunRepository.findByNombreIgnoreCase(nombre);
+        var resultado = areaComunRepository.findByNombreIgnoreCaseAndCondominioIdCondominio(nombre, accesoService.idCondominio());
         if (resultado.isPresent() && !Objects.equals(resultado.get().getIdAreaComun(), formulario.getIdAreaComun())) {
             throw new IllegalArgumentException("error.areaDuplicada");
         }
@@ -49,6 +51,7 @@ public class AreaComunService {
         area.setHoraApertura(formulario.getHoraApertura());
         area.setHoraCierre(formulario.getHoraCierre());
         area.setActivo(formulario.isActivo());
+        area.setCondominio(accesoService.getActual().getCondominio());
         areaComunRepository.save(area);
         areaComunRepository.flush();
     }
@@ -63,7 +66,7 @@ public class AreaComunService {
 
     @Transactional
     public void delete(Integer idAreaComun) {
-        if (!areaComunRepository.existsById(idAreaComun)) {
+        if (!areaComunRepository.existsByIdAreaComunAndCondominioIdCondominio(idAreaComun, accesoService.idCondominio())) {
             throw new IllegalArgumentException("error.noExiste");
         }
         try {

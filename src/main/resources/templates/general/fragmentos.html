@@ -21,6 +21,9 @@
                 </span>
             </a>
             <nav th:aria-label="#{nav.principal}">
+                <a th:href="@{/super-admin}" sec:authorize="hasRole('SuperAdmin')"
+                   th:classappend="${activa == 'condominios'} ?'active'"
+                   th:text="#{condominio.titulo}"></a>
                 <a th:href="@{/dashboard}" sec:authorize="hasRole('Administrador')"
                    th:classappend="${activa=='dashboard'}?'active'"
                    th:attr="aria-current=${activa=='dashboard'?'page':null}">
@@ -190,6 +193,7 @@
                 </a>
             </div>
             <div class="cuenta" sec:authorize="isAuthenticated()">
+                <span class="ayuda" th:if="${session.condominioCuenta}" th:text="${session.condominioCuenta}"></span>
                 <span class="ayuda" th:text="${session.correoCuenta}">
                 </span>
                 <form th:action="@{/logout}" method="post">

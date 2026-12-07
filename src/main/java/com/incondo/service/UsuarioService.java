@@ -3,11 +3,8 @@ package com.incondo.service;
 import com.incondo.domain.*;
 import com.incondo.repository.*;
 import jakarta.servlet.http.HttpSession;
-import java.nio.charset.StandardCharsets;
 import java.util.*;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,47 +16,24 @@ public class UsuarioService {
     private final RolRepository rolRepository;
     private final PersonaRepository personaRepository;
     private final EmpleadoService empleadoService;
-    private final PasswordEncoder passwordEncoder;
+    private final AccesoService accesoService;
+    private final CuentaService cuentaService;
     private final HttpSession session;
 
     @Transactional(readOnly = true)
     public boolean sesionVigente() {
-        var cuenta = buscarCuentaActual();
+        var cuenta = accesoService.buscarUsuarioActual();
         if (cuenta.isEmpty()) {
             return false;
         }
-        var usuario = cuenta.get();
-        var permisosVigentes = UsuarioDetailsService.permisos(usuario);
-        var permisosSesion = SecurityContextHolder.getContext().getAuthentication().getAuthorities();
-        if (!permisosSesion.containsAll(permisosVigentes)) {
-            return false;
-        }
-        for (var permiso : permisosSesion) {
-            if (permiso.getAuthority().startsWith("ROLE_") && !permisosVigentes.contains(permiso)) {
-                return false;
-            }
-        }
-        session.setAttribute("correoCuenta", usuario.getCorreo());
+        session.setAttribute("correoCuenta", cuenta.get().getCorreo());
+        session.setAttribute("condominioCuenta", cuenta.get().getCondominio().getNombre());
         return true;
     }
 
     @Transactional(readOnly = true)
     public Usuario getActual() {
-        return buscarCuentaActual()
-                .orElseThrow(() -> new IllegalStateException("error.usuarioAcceso"));
-    }
-
-    private Optional<Usuario> buscarCuentaActual() {
-        var autenticacion = SecurityContextHolder.getContext().getAuthentication();
-        if (autenticacion == null || !autenticacion.isAuthenticated()) {
-            return Optional.empty();
-        }
-        try {
-            var cuenta = usuarioRepository.findById(Integer.valueOf(autenticacion.getName()));
-            return cuenta.filter(Usuario::isActivo);
-        } catch (NumberFormatException exception) {
-            return Optional.empty();
-        }
+        return accesoService.getActual();
     }
 
     public boolean tieneRol(Usuario usuario, String nombre) {
@@ -80,21 +54,6 @@ public class UsuarioService {
         return usuario;
     }
 
-    @Transactional(readOnly = true)
-    public String inicio() {
-        var usuario = getActual();
-        if (tieneRol(usuario, "Administrador")) {
-            return "/dashboard";
-        }
-        if (tieneRol(usuario, "Guarda")) {
-            return "/visita/dentro";
-        }
-        if (tieneRol(usuario, "Residente")) {
-            return "/mis-filiales";
-        }
-        return "/acceso_denegado";
-    }
-
     private Usuario getAdministrador() {
         var usuario = getActual();
         if (!tieneRol(usuario, "Administrador")) {
@@ -107,8 +66,7 @@ public class UsuarioService {
     public List<Usuario> listar(String busqueda, Integer idRol) {
         getAdministrador();
         String termino = PersonaService.texto(busqueda);
-        var cuentas = usuarioRepository.findByPersonaNombreCompletoContainingIgnoreCaseOrCorreoContainingIgnoreCaseOrderByPersonaNombreCompletoAsc(
-                termino, termino);
+        var cuentas = usuarioRepository.buscarPorNombreOCorreo(accesoService.idCondominio(), termino);
         List<Usuario> resultado = new ArrayList<>();
         for (var cuenta : cuentas) {
             if (idRol == null || tieneRol(cuenta, idRol)) {
@@ -138,11 +96,11 @@ public class UsuarioService {
     public List<Persona> getPersonasDisponibles() {
         getAdministrador();
         var ocupadas = new HashSet<Integer>();
-        for (var usuario : usuarioRepository.findAll()) {
+        for (var usuario : usuarioRepository.findByCondominioIdCondominio(accesoService.idCondominio())) {
             ocupadas.add(usuario.getPersona().getIdPersona());
         }
         var disponibles = new ArrayList<Persona>();
-        for (var persona : personaRepository.findAllByOrderByNombreCompletoAsc()) {
+        for (var persona : personaRepository.findByCondominioIdCondominioOrderByNombreCompletoAsc(accesoService.idCondominio())) {
             if (!ocupadas.contains(persona.getIdPersona())) {
                 disponibles.add(persona);
             }
@@ -159,7 +117,7 @@ public class UsuarioService {
     }
 
     private Usuario buscar(Integer idUsuario) {
-        return usuarioRepository.findById(idUsuario)
+        return usuarioRepository.findByIdUsuarioAndCondominioIdCondominio(idUsuario, accesoService.idCondominio())
                 .orElseThrow(() -> new IllegalArgumentException("error.noExiste"));
     }
 
@@ -167,11 +125,12 @@ public class UsuarioService {
         if (idPersona == null) {
             throw new IllegalArgumentException("error.campos");
         }
+        var persona = personaRepository.findByIdPersonaAndCondominioIdCondominio(idPersona, accesoService.idCondominio())
+                .orElseThrow(() -> new IllegalArgumentException("error.noExiste"));
         if (usuarioRepository.existsByPersonaIdPersona(idPersona)) {
             throw new IllegalArgumentException("error.usuarioPersonaDuplicada");
         }
-        return personaRepository.findById(idPersona)
-                .orElseThrow(() -> new IllegalArgumentException("error.noExiste"));
+        return persona;
     }
 
     private Set<Rol> obtenerRoles(List<Integer> idsRoles) {
@@ -203,24 +162,9 @@ public class UsuarioService {
         }
     }
 
-    private void validarCorreo(String correo, Integer idUsuario) {
-        var duplicada = usuarioRepository.findByCorreoIgnoreCase(correo);
-        if (duplicada.isPresent() && !duplicada.get().getIdUsuario().equals(idUsuario)) {
-            throw new IllegalArgumentException("error.usuarioCorreoDuplicado");
-        }
-    }
-
-    private void asignarClave(Usuario cuenta, String contrasena) {
-        if (contrasena == null || contrasena.isBlank()) {
-            if (cuenta.getIdUsuario() == null) {
-                throw new IllegalArgumentException("error.usuarioClave");
-            }
-            return;
-        }
-        if (contrasena.getBytes(StandardCharsets.UTF_8).length > 72) {
-            throw new IllegalArgumentException("error.usuarioClaveLarga");
-        }
-        cuenta.setContrasena(passwordEncoder.encode(contrasena));
+    @Transactional(readOnly = true)
+    public boolean cuentaCompartida(Integer idUsuario) {
+        return cuentaService.compartida(get(idUsuario).getCuenta());
     }
 
     @Transactional
@@ -234,14 +178,19 @@ public class UsuarioService {
         }
         var persona = idUsuario == null ? getPersonaDisponible(idPersona) : cuenta.getPersona();
         validarGuarda(persona, roles);
-        String correoNormalizado = PersonaService.texto(correo).toLowerCase(Locale.ROOT);
-        validarCorreo(correoNormalizado, idUsuario);
-        asignarClave(cuenta, contrasena);
         if (idUsuario == null) {
+            var identidad = cuentaService.vincular(persona, correo, contrasena);
+            if (usuarioRepository.existsByCuentaIdCuentaAndCondominioIdCondominio(
+                    identidad.getIdCuenta(), persona.getCondominio().getIdCondominio())) {
+                throw new IllegalArgumentException("error.usuarioDuplicado");
+            }
+            cuenta.setCuenta(identidad);
             cuenta.setPersona(persona);
+            cuenta.setCondominio(persona.getCondominio());
             cuenta.setActivo(true);
+        } else {
+            cuentaService.actualizar(cuenta.getCuenta(), correo, contrasena);
         }
-        cuenta.setCorreo(correoNormalizado);
         if (!cuenta.getRoles().equals(roles)) {
             cuenta.getRoles().clear();
             cuenta.getRoles().addAll(roles);

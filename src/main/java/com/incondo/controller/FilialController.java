@@ -34,13 +34,21 @@ public class FilialController {
     }
 
     @GetMapping("/listado")
-    public String listado(@RequestParam(required = false) Integer editar, Model model) {
+    public String listado(@RequestParam(required = false) Integer editar, Model model, Locale locale) {
         if (!usuarioService.sesionVigente()) {
             return "acceso_denegado";
         }
         cargarDatosListado(model);
-        model.addAttribute("editar", editar);
-        model.addAttribute("filial", editar == null ? new Filial() : filialService.get(editar));
+        var filial = new Filial();
+        if (editar != null) {
+            try {
+                filial = filialService.get(editar);
+            } catch (IllegalArgumentException exception) {
+                model.addAttribute("error", messageSource.getMessage("error.noExiste", null, locale));
+            }
+        }
+        model.addAttribute("editar", filial.getIdFilial());
+        model.addAttribute("filial", filial);
         return "filial/listado";
     }
 
@@ -72,7 +80,11 @@ public class FilialController {
             return "acceso_denegado";
         }
         model.addAttribute("editar", editar);
-        model.addAttribute("filial", filialService.get(idFilial));
+        try {
+            model.addAttribute("filial", filialService.get(idFilial));
+        } catch (IllegalArgumentException exception) {
+            return "acceso_denegado";
+        }
         model.addAttribute("relaciones", relacionService.porFilial(idFilial));
         model.addAttribute("personas", personaService.listar(""));
         model.addAttribute("tiposRelacion", relacionService.getTiposRelacion());
@@ -80,7 +92,11 @@ public class FilialController {
         model.addAttribute("parqueosFilial", parqueoService.porFilial(idFilial));
         model.addAttribute("hoy", java.time.LocalDate.now());
         if (editar != null) {
-            model.addAttribute("relacionForm", relacionService.getRelacion(editar, idFilial));
+            try {
+                model.addAttribute("relacionForm", relacionService.getRelacion(editar, idFilial));
+            } catch (IllegalArgumentException exception) {
+                return "acceso_denegado";
+            }
         } else {
             model.addAttribute("relacionForm", new PersonaFilial());
         }
@@ -101,7 +117,11 @@ public class FilialController {
         } catch (DataIntegrityViolationException exception) {
             model.addAttribute("error", messageSource.getMessage("error.relacionDuplicada", null, locale));
         }
-        model.addAttribute("filial", filialService.get(idFilial));
+        try {
+            model.addAttribute("filial", filialService.get(idFilial));
+        } catch (IllegalArgumentException exception) {
+            return "acceso_denegado";
+        }
         model.addAttribute("relaciones", relacionService.porFilial(idFilial));
         model.addAttribute("personas", personaService.listar(""));
         model.addAttribute("tiposRelacion", relacionService.getTiposRelacion());

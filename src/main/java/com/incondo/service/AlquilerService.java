@@ -14,6 +14,8 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class AlquilerService {
 
+    private final AccesoService accesoService;
+
     private final AlquilerRepository alquilerRepository;
     private final AlquilerInquilinoRepository alquilerInquilinoRepository;
     private final PersonaRepository personaRepository;
@@ -21,7 +23,7 @@ public class AlquilerService {
     private final FilialService filialService;
 
     private Alquiler buscar(Integer idAlquiler) {
-        var resultado = alquilerRepository.findById(idAlquiler);
+        var resultado = alquilerRepository.findByIdAlquilerAndFilialCondominioIdCondominio(idAlquiler, accesoService.idCondominio());
         if (!resultado.isPresent()) {
             throw new IllegalArgumentException("error.noExiste");
         }
@@ -51,7 +53,7 @@ public class AlquilerService {
 
     @Transactional(readOnly = true)
     public List<Alquiler> listar(String busqueda) {
-        var alquileres = alquilerRepository.findAllByOrderByFechaInicioDescIdAlquilerDesc();
+        var alquileres = alquilerRepository.findByFilialCondominioIdCondominioOrderByFechaInicioDescIdAlquilerDesc(accesoService.idCondominio());
         List<Alquiler> resultado = new ArrayList<>();
         String termino = PersonaService.texto(busqueda).toUpperCase(Locale.ROOT);
         for (Alquiler alquiler : alquileres) {
@@ -71,7 +73,7 @@ public class AlquilerService {
 
     @Transactional(readOnly = true)
     public List<Alquiler> porFilial(Integer idFilial) {
-        var alquileres = alquilerRepository.findByFilialIdFilialOrderByFechaInicioDescIdAlquilerDesc(idFilial);
+        var alquileres = alquilerRepository.findByFilialIdFilialAndFilialCondominioIdCondominioOrderByFechaInicioDescIdAlquilerDesc(idFilial, accesoService.idCondominio());
         for (Alquiler alquiler : alquileres) {
             preparar(alquiler);
         }
@@ -138,12 +140,12 @@ public class AlquilerService {
         }
         List<Persona> personas = new ArrayList<>();
         List<Integer> idsVerificados = new ArrayList<>();
-        var relaciones = personaFilialRepository.findByFilialIdFilialOrderByPersonaNombreCompletoAsc(idFilial);
+        var relaciones = personaFilialRepository.findByFilialIdFilialAndFilialCondominioIdCondominioOrderByPersonaNombreCompletoAsc(idFilial, accesoService.idCondominio());
         for (Integer idPersona : idsInquilinos) {
             if (idPersona == null || idsVerificados.contains(idPersona)) {
                 throw new IllegalArgumentException("error.alquilerInquilinos");
             }
-            var resultado = personaRepository.findById(idPersona);
+            var resultado = personaRepository.findByIdPersonaAndCondominioIdCondominio(idPersona, accesoService.idCondominio());
             if (!resultado.isPresent()) {
                 throw new IllegalArgumentException("error.noExiste");
             }
@@ -219,7 +221,10 @@ public class AlquilerService {
         if (fechaSalida == null || fechaSalida.isBefore(alquiler.getFechaInicio()) || fechaSalida.isAfter(LocalDate.now())) {
             throw new IllegalArgumentException("error.alquilerSalida");
         }
-        if (alquilerRepository.contarTraslapes(alquiler.getFilial().getIdFilial(), idAlquiler, alquiler.getFechaInicio(), fechaSalida) > 0) {
+        LocalDate ultimoDiaOcupado = fechaSalida.minusDays(1);
+        if (ultimoDiaOcupado.isAfter(alquiler.getFechaFin())
+                && alquilerRepository.contarTraslapes(alquiler.getFilial().getIdFilial(), idAlquiler,
+                        alquiler.getFechaInicio(), ultimoDiaOcupado) > 0) {
             throw new IllegalArgumentException("error.alquilerTraslape");
         }
         alquiler.setFechaSalida(fechaSalida);
@@ -229,7 +234,7 @@ public class AlquilerService {
 
     @Transactional
     public void delete(Integer idAlquiler) {
-        if (!alquilerRepository.existsById(idAlquiler)) {
+        if (!alquilerRepository.existsByIdAlquilerAndFilialCondominioIdCondominio(idAlquiler, accesoService.idCondominio())) {
             throw new IllegalArgumentException("error.noExiste");
         }
         var alquiler = buscar(idAlquiler);

@@ -12,6 +12,8 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class PersonaService {
 
+    private final AccesoService accesoService;
+
     private final PersonaRepository personaRepository;
 
     public static String cedulaNormalizada(String cedula) {
@@ -24,12 +26,31 @@ public class PersonaService {
 
     @Transactional(readOnly = true)
     public List<Persona> listar(String busqueda) {
-        return personaRepository.findByNombreCompletoContainingIgnoreCaseOrCedulaContainingIgnoreCaseOrderByNombreCompletoAsc(texto(busqueda), cedulaNormalizada(busqueda));
+        return personaRepository.buscar(texto(busqueda), cedulaNormalizada(busqueda), accesoService.idCondominio());
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<Persona> buscarPorCedula(String cedula) {
+        String normalizada = cedulaNormalizada(cedula);
+        if (normalizada.isBlank() || normalizada.length() > 30) {
+            return Optional.empty();
+        }
+        return personaRepository.findByCedulaAndCondominioIdCondominio(normalizada, accesoService.idCondominio());
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<String> sugerirNombre(String cedula) {
+        String normalizada = cedulaNormalizada(cedula);
+        if (normalizada.isBlank() || normalizada.length() > 30) {
+            return Optional.empty();
+        }
+        var nombres = personaRepository.buscarNombresEnOtrosCondominios(normalizada, accesoService.idCondominio());
+        return nombres.size() == 1 ? Optional.of(nombres.getFirst()) : Optional.empty();
     }
 
     @Transactional(readOnly = true)
     public Persona get(Integer idPersona) {
-        var busquedaPersona = personaRepository.findById(idPersona);
+        var busquedaPersona = personaRepository.findByIdPersonaAndCondominioIdCondominio(idPersona, accesoService.idCondominio());
         if (!busquedaPersona.isPresent()) {
             throw new IllegalArgumentException("error.noExiste");
         }
@@ -49,7 +70,7 @@ public class PersonaService {
     @Transactional
     public Persona save(Persona persona) {
         normalizar(persona);
-        if (personaRepository.existsByCedulaAndIdPersonaNot(persona.getCedula(), persona.getIdPersona() == null ? 0 : persona.getIdPersona())) {
+        if (personaRepository.existsByCedulaAndIdPersonaNotAndCondominioIdCondominio(persona.getCedula(), persona.getIdPersona() == null ? 0 : persona.getIdPersona(), accesoService.idCondominio())) {
             throw new IllegalArgumentException("error.cedulaDuplicada");
         }
         if (persona.getTelefono().isBlank() || persona.getCorreo().isBlank()) {
@@ -60,6 +81,7 @@ public class PersonaService {
         personaGuardada.setNombreCompleto(persona.getNombreCompleto());
         personaGuardada.setTelefono(persona.getTelefono());
         personaGuardada.setCorreo(persona.getCorreo());
+        personaGuardada.setCondominio(accesoService.getActual().getCondominio());
         personaGuardada = personaRepository.save(personaGuardada);
         personaRepository.flush();
         return personaGuardada;
@@ -67,7 +89,7 @@ public class PersonaService {
 
     @Transactional
     public void delete(Integer idPersona) {
-        if (!personaRepository.existsById(idPersona)) {
+        if (!personaRepository.existsByIdPersonaAndCondominioIdCondominio(idPersona, accesoService.idCondominio())) {
             throw new IllegalArgumentException("La persona no existe.");
         }
         try {

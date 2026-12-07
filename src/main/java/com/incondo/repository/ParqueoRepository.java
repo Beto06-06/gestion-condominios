@@ -10,12 +10,16 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface ParqueoRepository extends JpaRepository<Parqueo, Integer> {
 
-    List<Parqueo> findAllByOrderByCodigoAsc();
+    List<Parqueo> findByCondominioIdCondominioOrderByCodigoAsc(Integer idCondominio);
 
-    List<Parqueo> findByActivoTrueAndTipoParqueoNombreOrderByCodigoAsc(String nombreTipo);
+    List<Parqueo> findByActivoTrueAndTipoParqueoNombreAndCondominioIdCondominioOrderByCodigoAsc(String nombreTipo, Integer idCondominio);
 
-    Optional<Parqueo> findByCodigoIgnoreCase(String codigo);
+    Optional<Parqueo> findByCodigoIgnoreCaseAndCondominioIdCondominio(String codigo, Integer idCondominio);
 
     @Query(nativeQuery = true, value = "SELECT COUNT(*) FROM visita_parqueo INNER JOIN visita ON visita.id_visita=visita_parqueo.id_visita WHERE visita_parqueo.id_parqueo=:idParqueo AND visita.fecha_salida IS NULL")
     long contarVisitasAbiertas(Integer idParqueo);
+
+    java.util.Optional<Parqueo> findByIdParqueoAndCondominioIdCondominio(Integer idParqueo, Integer idCondominio);
+
+    boolean existsByIdParqueoAndCondominioIdCondominio(Integer idParqueo, Integer idCondominio);
 }
