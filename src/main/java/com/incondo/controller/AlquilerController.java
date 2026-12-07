@@ -1,6 +1,7 @@
 package com.incondo.controller;
 
 import com.incondo.domain.Alquiler;
+import com.incondo.service.UsuarioService;
 import com.incondo.domain.Persona;
 import com.incondo.service.*;
 import jakarta.validation.Valid;
@@ -22,6 +23,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class AlquilerController {
 
     private final AlquilerService alquilerService;
+    private final UsuarioService usuarioService;
     private final FilialService filialService;
     private final PersonaService personaService;
     private final MessageSource messageSource;
@@ -32,7 +34,7 @@ public class AlquilerController {
 
     private void cargar(Model model, String busqueda) {
         model.addAttribute("alquileres", alquilerService.listar(busqueda));
-        model.addAttribute("filiales", filialService.listar());
+        model.addAttribute("filiales", filialService.listarActivas());
         model.addAttribute("personas", personaService.listar(""));
         model.addAttribute("q", busqueda);
         model.addAttribute("hoy", LocalDate.now());
@@ -43,6 +45,9 @@ public class AlquilerController {
     public String listado(@RequestParam(defaultValue = "", name = "q") String busqueda,
             @RequestParam(required = false) Integer editar,
             @RequestParam(required = false) Integer finalizar, Model model, Locale locale) {
+        if (!usuarioService.sesionVigente()) {
+            return "acceso_denegado";
+        }
         cargar(model, busqueda);
         model.addAttribute("alquiler", new Alquiler());
         model.addAttribute("idsInquilinos", new ArrayList<Integer>());
@@ -85,6 +90,9 @@ public class AlquilerController {
             @RequestParam(required = false) List<Integer> idsInquilinos,
             @RequestParam(defaultValue = "", name = "q") String busqueda,
             Model model, Locale locale, RedirectAttributes redirectAttributes) {
+        if (!usuarioService.sesionVigente()) {
+            return "acceso_denegado";
+        }
         String titulo = "todoOk";
         String clave = "mensaje.guardado";
         if (!bindingResult.hasErrors()) {
@@ -123,6 +131,9 @@ public class AlquilerController {
             @RequestParam(defaultValue = "") String retorno,
             @RequestParam(defaultValue = "", name = "q") String busqueda,
             Locale locale, RedirectAttributes redirectAttributes) {
+        if (!usuarioService.sesionVigente()) {
+            return "acceso_denegado";
+        }
         String titulo = "todoOk";
         String clave = "mensaje.alquilerFinalizado";
         Integer idFilial = null;
@@ -156,6 +167,9 @@ public class AlquilerController {
 
     @PostMapping("/eliminar")
     public String eliminar(@RequestParam Integer idAlquiler, Locale locale, RedirectAttributes redirectAttributes) {
+        if (!usuarioService.sesionVigente()) {
+            return "acceso_denegado";
+        }
         String titulo = "todoOk";
         String clave = "mensaje.registroEliminado";
         try {

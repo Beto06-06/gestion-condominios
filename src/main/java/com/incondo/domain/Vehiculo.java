@@ -1,6 +1,7 @@
 package com.incondo.domain;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.*;
 import java.io.Serializable;
 import lombok.*;
 
@@ -19,14 +20,19 @@ public class Vehiculo implements Serializable {
     private Integer idVehiculo;
 
     @Column(name = "placa")
+    @NotBlank(message = "{validacion.requerido}")
+    @Size(max = 20, message = "{validacion.longitud}")
     private String placa;
 
     @Column(name = "marca")
+    @Size(max = 60, message = "{validacion.longitud}")
     private String marca;
 
     @Column(name = "modelo")
+    @Size(max = 60, message = "{validacion.longitud}")
     private String modelo;
 
     @Column(name = "color")
+    @Size(max = 40, message = "{validacion.longitud}")
     private String color;
 }

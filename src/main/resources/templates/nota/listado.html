@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+    <head th:replace="~{general/fragmentos :: head('nota.titulo')}">
+    </head>
+    <body>
+        <a class="visually-hidden-focusable skip" href="#contenido" th:text="#{nav.saltar}">
+        </a>
+        <aside th:replace="~{general/fragmentos :: menu('notas')}">
+        </aside>
+        <main class="main">
+            <header th:replace="~{general/fragmentos :: barra('nota.titulo')}">
+            </header>
+            <div class="contenido" id="contenido">
+                <section th:replace="~{general/fragmentos :: mensajes}">
+                </section>
+                <div class="encabezado">
+                    <p th:text="#{nota.descripcion}">
+                    </p>
+                </div>
+                <div class="row g-4">
+                    <div class="col-xl-4" sec:authorize="hasRole('Guarda')">
+                        <section class="panel">
+                            <h2 th:text="#{nota.nueva}">
+                            </h2>
+                            <form th:action="@{/nota/guardar}" method="post" th:object="${notaGuarda}">
+                                <input type="hidden" name="estado" th:value="${estadoNotas}">
+                                <input type="hidden" name="fecha" th:value="${fechaNotas}">
+                                <div class="mb-3">
+                                    <label class="form-label" for="texto" th:text="#{nota.texto}+' *'">
+                                    </label>
+                                    <textarea class="form-control" th:field="*{texto}" th:errorclass="is-invalid" rows="6" required>
+                                    </textarea>
+                                    <div class="invalid-feedback" th:errors="*{texto}">
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label" for="idPrioridadNota" th:text="#{nota.prioridad}+' *'">
+                                    </label>
+                                    <select class="form-select" id="idPrioridadNota" name="idPrioridadNota" required>
+                                        <option th:each="prioridad:${prioridades}" th:value="${prioridad.idPrioridadNota}" th:selected="${idPrioridadSeleccionada != null and idPrioridadSeleccionada == prioridad.idPrioridadNota}" th:text="#{${'catalogo.prioridad.'+prioridad.idPrioridadNota}}">
+                                        </option>
+                                    </select>
+                                </div>
+                                <p class="alert alert-info" th:text="#{nota.autorAyuda}">
+                                </p>
+                                <button class="btn btn-primary" th:text="#{nota.publicar}">
+                                </button>
+                            </form>
+                        </section>
+                    </div>
+                    <div class="col">
+                        <form class="panel mb-4" method="get" th:action="@{/nota/listado}">
+                            <div class="row g-3 align-items-end">
+                                <div class="col-md-5">
+                                    <label class="form-label" for="estado" th:text="#{nota.estado}">
+                                    </label>
+                                    <select class="form-select" id="estado" name="estado">
+                                        <option value="pendientes" th:selected="${estadoNotas=='pendientes'}" th:text="#{nota.pendientes}">
+                                        </option>
+                                        <option value="atendidas" th:selected="${estadoNotas=='atendidas'}" th:text="#{nota.atendidas}">
+                                        </option>
+                                        <option value="todas" th:selected="${estadoNotas=='todas'}" th:text="#{nota.todas}">
+                                        </option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="fecha" th:text="#{nota.fecha}">
+                                    </label>
+                                    <input class="form-control" type="date" id="fecha" name="fecha" th:value="${fechaNotas}">
+                                </div>
+                                <div class="col-md-3">
+                                    <button class="btn btn-outline-primary" th:text="#{accion.buscar}">
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                        <p class="panel" th:if="${#lists.isEmpty(notas)}" th:text="#{nota.vacio}">
+                        </p>
+                        <article class="panel nota mb-3" th:each="nota:${notas}" th:classappend="${nota.fechaAtencion == null and nota.prioridadNota.nombre == 'Urgente'} ? 'nota-urgente' : ''">
+                            <div class="d-flex justify-content-between gap-3 mb-3">
+                                <div>
+                                    <span class="badge" th:classappend="${nota.prioridadNota.nombre == 'Urgente'} ? 'text-bg-danger' : 'text-bg-secondary'" th:text="#{${'catalogo.prioridad.'+nota.prioridadNota.idPrioridadNota}}">
+                                    </span>
+                                    <span class="badge bg-warning-subtle text-dark" th:if="${nota.fechaAtencion == null}" th:text="#{nota.pendiente}">
+                                    </span>
+                                    <span class="badge bg-success-subtle text-success-emphasis" th:if="${nota.fechaAtencion != null}" th:text="#{nota.atendida}">
+                                    </span>
+                                </div>
+                                <time class="ayuda" th:text="${#temporals.format(nota.fechaRegistro,'dd/MM/yyyy HH:mm')}">
+                                </time>
+                            </div>
+                            <p class="nota-texto" th:text="${nota.texto}">
+                            </p>
+                            <p class="ayuda mb-2" th:text="#{nota.autor}+': '+${nota.empleadoPuesto.empleado.persona.nombreCompleto}+' - '+${@messageSource.getMessage('catalogo.turno.'+nota.empleadoPuesto.turno.idTurno,null,nota.empleadoPuesto.turno.nombre,#locale)}">
+                            </p>
+                            <p class="ayuda mb-0" th:if="${nota.fechaAtencion != null}" th:text="#{nota.atendidaPor}+': '+${nota.empleadoAtendio.empleado.persona.nombreCompleto}+' - '+${#temporals.format(nota.fechaAtencion,'dd/MM/yyyy HH:mm')}">
+                            </p>
+                            <form th:if="${nota.fechaAtencion == null}" th:action="@{/nota/atender}" method="post" class="d-flex justify-content-end">
+                                <input type="hidden" name="idNotaGuarda" th:value="${nota.idNotaGuarda}">
+                                <input type="hidden" name="estado" th:value="${estadoNotas}">
+                                <input type="hidden" name="fecha" th:value="${fechaNotas}">
+                                <button class="btn btn-outline-primary btn-sm" th:text="#{nota.atender}">
+                                </button>
+                            </form>
+                        </article>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </body>
+</html>

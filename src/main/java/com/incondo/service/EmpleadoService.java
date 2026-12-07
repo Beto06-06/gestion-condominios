@@ -74,7 +74,6 @@ public class EmpleadoService {
                 personaRepository.flush();
             }
         }
-        // Los datos compartidos se cambian desde Personas.
         if (!PersonaService.texto(persona.getNombreCompleto()).equalsIgnoreCase(personaFormulario.getNombreCompleto())
                 || !PersonaService.texto(persona.getTelefono()).equals(personaFormulario.getTelefono())) {
             throw new IllegalArgumentException("error.personaExistente");
@@ -140,6 +139,11 @@ public class EmpleadoService {
     }
 
     @Transactional(readOnly = true)
+    public boolean esGuardaActivo(Integer idPersona) {
+        return empleadoPuestoRepository.existsByEmpleadoPersonaIdPersonaAndEmpleadoActivoTrueAndPuestoNombre(idPersona, "Seguridad");
+    }
+
+    @Transactional(readOnly = true)
     public List<EmpleadoPuesto> getGuardas() {
         return empleadoPuestoRepository.findByEmpleadoActivoTrueAndPuestoNombreOrderByEmpleadoPersonaNombreCompletoAsc("Seguridad");
     }
@@ -155,6 +159,21 @@ public class EmpleadoService {
         }
         if (!"Seguridad".equals(asignacion.getPuesto().getNombre())) {
             throw new IllegalArgumentException("error.visitaGuarda");
+        }
+        return asignacion;
+    }
+
+    @Transactional(readOnly = true)
+    public List<EmpleadoPuesto> getAsignacionesMantenimiento() {
+        return empleadoPuestoRepository.findByEmpleadoActivoTrueAndPuestoNombreOrderByEmpleadoPersonaNombreCompletoAsc("Mantenimiento");
+    }
+
+    @Transactional(readOnly = true)
+    public EmpleadoPuesto getResponsableMantenimiento(Integer idEmpleadoPuesto) {
+        var asignacion = empleadoPuestoRepository.findById(idEmpleadoPuesto)
+                .orElseThrow(() -> new IllegalArgumentException("error.mantenimientoResponsable"));
+        if (!asignacion.getEmpleado().isActivo() || !"Mantenimiento".equals(asignacion.getPuesto().getNombre())) {
+            throw new IllegalArgumentException("error.mantenimientoResponsable");
         }
         return asignacion;
     }

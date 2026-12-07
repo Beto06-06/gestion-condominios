@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="es" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head('mantenimiento.misReportes')}">
+    </head>
+    <body>
+        <a class="visually-hidden-focusable skip" href="#contenido" th:text="#{nav.saltar}"></a>
+        <aside th:replace="~{general/fragmentos :: menu('misReportes')}"></aside>
+        <main class="main">
+            <header th:replace="~{general/fragmentos :: barra('mantenimiento.misReportes')}"></header>
+            <div class="contenido" id="contenido">
+                <section th:replace="~{general/fragmentos :: mensajes}"></section>
+                <div class="d-flex justify-content-end mb-3">
+                    <a class="btn btn-primary" th:href="@{/mantenimiento/nuevo}" th:text="#{mantenimiento.nuevoReporte}"></a>
+                </div>
+                <div class="panel" th:if="${#lists.isEmpty(reportes)}" th:text="#{mantenimiento.vacio}"></div>
+                <article class="panel mb-3" th:each="reporte:${reportes}">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                        <h2 class="mb-0" th:text="'MT-' + ${#numbers.formatInteger(reporte.idReporteMantenimiento, 4)}"></h2>
+                        <span th:replace="~{mantenimiento/fragmentos :: estado(${reporte.estadoReporte})}"></span>
+                    </div>
+                    <p class="ayuda mb-2">
+                        <span th:replace="~{mantenimiento/fragmentos :: ubicacion(${reporte})}"></span>
+                        <span th:text="' - ' + ${#temporals.format(reporte.fechaReporte, 'dd/MM/yyyy')}"></span>
+                    </p>
+                    <p class="nota-texto mb-0" th:text="${reporte.descripcion}"></p>
+                    <div class="alert alert-success mt-3 mb-0" th:if="${reporte.estadoReporte.nombre == 'Finalizado'}">
+                        <strong th:text="#{mantenimiento.solucion} + ' - ' + ${#temporals.format(reporte.fechaCierre, 'dd/MM/yyyy')}"></strong>
+                        <p class="nota-texto mb-0" th:text="${reporte.solucion}"></p>
+                    </div>
+                </article>
+            </div>
+        </main>
+    </body>
+</html>

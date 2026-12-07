@@ -1,6 +1,7 @@
 package com.incondo.controller;
 
 import com.incondo.domain.AreaComun;
+import com.incondo.service.UsuarioService;
 import com.incondo.service.AreaComunService;
 import jakarta.validation.Valid;
 import java.util.Locale;
@@ -19,6 +20,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class AreaComunController {
 
     private final AreaComunService areaComunService;
+    private final UsuarioService usuarioService;
     private final MessageSource messageSource;
 
     private String mensaje(String clave, Locale locale) {
@@ -34,6 +36,9 @@ public class AreaComunController {
     @GetMapping("/listado")
     public String listado(@RequestParam(required = false) Integer editar,
             @RequestParam(defaultValue = "false") boolean soloActivas, Model model, Locale locale) {
+        if (!usuarioService.sesionVigente()) {
+            return "acceso_denegado";
+        }
         cargar(model, soloActivas);
         AreaComun area = new AreaComun();
         if (editar != null) {
@@ -52,6 +57,9 @@ public class AreaComunController {
     public String guardar(@Valid AreaComun areaComun, BindingResult bindingResult,
             @RequestParam(defaultValue = "false") boolean soloActivas,
             Model model, Locale locale, RedirectAttributes redirectAttributes) {
+        if (!usuarioService.sesionVigente()) {
+            return "acceso_denegado";
+        }
         String titulo = "todoOk";
         String clave = "mensaje.guardado";
         if (!bindingResult.hasErrors()) {
@@ -86,6 +94,9 @@ public class AreaComunController {
     public String estado(@RequestParam Integer idAreaComun,
             @RequestParam(defaultValue = "false") boolean soloActivas,
             Locale locale, RedirectAttributes redirectAttributes) {
+        if (!usuarioService.sesionVigente()) {
+            return "acceso_denegado";
+        }
         String titulo = "todoOk";
         String clave = "mensaje.areaEstado";
         try {
@@ -109,6 +120,9 @@ public class AreaComunController {
     public String eliminar(@RequestParam Integer idAreaComun,
             @RequestParam(defaultValue = "false") boolean soloActivas,
             Locale locale, RedirectAttributes redirectAttributes) {
+        if (!usuarioService.sesionVigente()) {
+            return "acceso_denegado";
+        }
         String titulo = "todoOk";
         String clave = "mensaje.registroEliminado";
         try {

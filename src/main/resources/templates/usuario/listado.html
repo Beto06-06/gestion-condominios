@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head('usuario.titulo')}"></head>
+    <body>
+        <a class="visually-hidden-focusable skip" href="#contenido" th:text="#{nav.saltar}"></a>
+        <aside th:replace="~{general/fragmentos :: menu('usuarios')}"></aside>
+        <main class="main">
+            <header th:replace="~{general/fragmentos :: barra('usuario.titulo')}"></header>
+            <div class="contenido" id="contenido">
+                <section th:replace="~{general/fragmentos :: mensajes}"></section>
+                <div class="row g-4">
+                    <div class="col-xl-7">
+                        <form class="row g-2 mb-3" th:action="@{/usuario/listado}" method="get">
+                            <div class="col">
+                                <input class="form-control" name="q" th:value="${q}"
+                                       th:aria-label="#{usuario.buscar}" th:placeholder="#{usuario.buscar}" maxlength="150">
+                            </div>
+                            <div class="col-auto">
+                                <select class="form-select" name="rol" th:aria-label="#{usuario.roles}">
+                                    <option value="" th:text="#{usuario.todosRoles}"></option>
+                                    <option th:each="rol:${roles}" th:value="${rol.idRol}"
+                                            th:selected="${rol.idRol == rolFiltro}"
+                                            th:text="#{${'usuario.rol.'+rol.nombre}}"></option>
+                                </select>
+                            </div>
+                            <div class="col-auto">
+                                <button class="btn btn-outline-primary" th:text="#{accion.buscar}"></button>
+                            </div>
+                        </form>
+                        <div class="tabla">
+                            <table class="table mb-0">
+                                <thead>
+                                    <tr>
+                                        <th scope="col" th:text="#{usuario.cuenta}"></th>
+                                        <th scope="col" th:text="#{usuario.roles}"></th>
+                                        <th scope="col" th:text="#{estado.titulo}"></th>
+                                        <th scope="col" th:text="#{accion.acciones}"></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="cuenta:${usuarios}">
+                                        <td>
+                                            <strong th:text="${cuenta.persona.nombreCompleto}"></strong>
+                                            <div class="ayuda text-break" th:text="${cuenta.correo}"></div>
+                                        </td>
+                                        <td>
+                                            <span class="badge text-bg-light me-1" th:each="rol:${cuenta.roles}"
+                                                  th:text="#{${'usuario.rol.'+rol.nombre}}"></span>
+                                        </td>
+                                        <td th:text="${cuenta.activo}?#{estado.activo}:#{estado.inactivo}"></td>
+                                        <td>
+                                            <div class="d-flex flex-wrap gap-2">
+                                                <a class="btn btn-outline-primary btn-sm"
+                                                   th:href="@{/usuario/listado(editar=${cuenta.idUsuario},q=${q},rol=${rolFiltro})}"
+                                                   th:text="#{accion.editar}"></a>
+                                                <form th:if="${cuenta.idUsuario != idUsuarioActual}" th:action="@{/usuario/estado}" method="post">
+                                                    <input type="hidden" name="idUsuario" th:value="${cuenta.idUsuario}">
+                                                    <input type="hidden" name="activo" th:value="${!cuenta.activo}">
+                                                    <input type="hidden" name="q" th:value="${q}">
+                                                    <input type="hidden" name="rol" th:value="${rolFiltro}">
+                                                    <button class="btn btn-outline-primary btn-sm"
+                                                            th:text="${cuenta.activo}?#{accion.desactivar}:#{accion.activar}"></button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(usuarios)}">
+                                        <td colspan="4" th:text="#{usuario.vacio}"></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="col-xl-5">
+                        <section class="panel">
+                            <h2 th:text="${editar == null}?#{usuario.nueva}:#{usuario.editar}"></h2>
+                            <form method="post" th:action="@{/usuario/guardar}" th:object="${usuario}">
+                                <input type="hidden" name="idUsuario" th:value="${editar}">
+                                <input type="hidden" name="q" th:value="${q}">
+                                <input type="hidden" name="rol" th:value="${rolFiltro}">
+                                <div class="my-3" th:if="${editar == null}">
+                                    <label class="form-label" for="idPersona" th:text="#{usuario.persona}+' *'"></label>
+                                    <select class="form-select" id="idPersona" name="idPersona" required>
+                                        <option value="" th:text="#{form.seleccione}"></option>
+                                        <option th:each="persona:${personasDisponibles}" th:value="${persona.idPersona}"
+                                                th:selected="${persona.idPersona == idPersonaSeleccionada}"
+                                                th:text="${persona.nombreCompleto+' - '+persona.cedula}"></option>
+                                    </select>
+                                </div>
+                                <p class="my-3" th:if="${editar != null}" th:text="${nombrePersona}"></p>
+                                <div class="mb-3">
+                                    <label class="form-label" for="correo" th:text="#{persona.correo}+' *'"></label>
+                                    <input class="form-control" type="email" th:field="*{correo}"
+                                           th:errorclass="is-invalid" maxlength="150" required>
+                                    <div class="invalid-feedback" th:errors="*{correo}"></div>
+                                </div>
+                                <fieldset class="mb-3">
+                                    <legend class="form-label fs-6" th:text="#{usuario.roles}"></legend>
+                                    <div class="form-check" th:each="rol:${roles}">
+                                        <input class="form-check-input" type="checkbox" name="idsRoles"
+                                               th:id="${'rol-'+rol.idRol}" th:value="${rol.idRol}"
+                                               th:checked="${idsSeleccionados.contains(rol.idRol)}">
+                                        <label class="form-check-label" th:for="${'rol-'+rol.idRol}"
+                                               th:text="#{${'usuario.rol.'+rol.nombre}}"></label>
+                                    </div>
+                                </fieldset>
+                                <div class="mb-3">
+                                    <label class="form-label" for="contrasena"
+                                           th:text="${editar == null}?#{acceso.contrasena}+' *':#{usuario.nuevaClave}"></label>
+                                    <input class="form-control" type="password" name="contrasena" id="contrasena"
+                                           autocomplete="new-password" th:required="${editar == null}" maxlength="72">
+                                    <small class="ayuda" th:if="${editar != null}" th:text="#{usuario.dejarClave}"></small>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <button class="btn btn-primary" th:text="${editar == null}?#{usuario.crear}:#{accion.guardar}"></button>
+                                    <a class="btn btn-outline-primary" th:href="@{/usuario/listado(q=${q},rol=${rolFiltro})}"
+                                       th:text="#{accion.cancelar}"></a>
+                                </div>
+                            </form>
+                        </section>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </body>
+</html>

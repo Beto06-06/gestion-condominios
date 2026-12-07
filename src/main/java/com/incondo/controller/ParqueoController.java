@@ -1,6 +1,7 @@
 package com.incondo.controller;
 
 import com.incondo.domain.Parqueo;
+import com.incondo.service.UsuarioService;
 import com.incondo.service.*;
 import jakarta.validation.Valid;
 import java.util.Locale;
@@ -19,6 +20,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class ParqueoController {
 
     private final ParqueoService parqueoService;
+    private final UsuarioService usuarioService;
     private final FilialService filialService;
     private final MessageSource messageSource;
 
@@ -35,6 +37,9 @@ public class ParqueoController {
 
     @GetMapping("/listado")
     public String listado(@RequestParam(required = false) Integer editar, Model model, Locale locale) {
+        if (!usuarioService.sesionVigente()) {
+            return "acceso_denegado";
+        }
         cargar(model);
         Parqueo parqueo = new Parqueo();
         if (editar != null) {
@@ -54,6 +59,9 @@ public class ParqueoController {
     public String guardar(@Valid Parqueo parqueo, BindingResult bindingResult,
             @RequestParam(required = false) Integer idTipoParqueo,
             Model model, Locale locale, RedirectAttributes redirectAttributes) {
+        if (!usuarioService.sesionVigente()) {
+            return "acceso_denegado";
+        }
         if (!bindingResult.hasErrors()) {
             try {
                 parqueoService.save(parqueo, idTipoParqueo);
@@ -93,6 +101,9 @@ public class ParqueoController {
     @PostMapping("/asignar")
     public String asignar(@RequestParam Integer idParqueo, @RequestParam(required = false) Integer idFilial,
             Locale locale, RedirectAttributes redirectAttributes) {
+        if (!usuarioService.sesionVigente()) {
+            return "acceso_denegado";
+        }
         String titulo = "todoOk";
         String clave = "mensaje.parqueoAsignado";
         try {
@@ -120,6 +131,9 @@ public class ParqueoController {
 
     @PostMapping("/liberar")
     public String liberar(@RequestParam Integer idParqueo, Locale locale, RedirectAttributes redirectAttributes) {
+        if (!usuarioService.sesionVigente()) {
+            return "acceso_denegado";
+        }
         String titulo = "todoOk";
         String clave = "mensaje.parqueoLiberado";
         try {
@@ -140,6 +154,9 @@ public class ParqueoController {
 
     @PostMapping("/eliminar")
     public String eliminar(@RequestParam Integer idParqueo, Locale locale, RedirectAttributes redirectAttributes) {
+        if (!usuarioService.sesionVigente()) {
+            return "acceso_denegado";
+        }
         String titulo = "todoOk";
         String clave = "mensaje.registroEliminado";
         try {

@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+    <body>
+        <span th:fragment="estado(estado)" class="badge rounded-pill"
+              th:classappend="${estado.nombre == 'Pendiente' ? 'text-bg-warning' : (estado.nombre == 'En proceso' ? 'text-bg-info' : 'text-bg-success')}"
+              th:text="#{${'mantenimiento.estado.' + estado.nombre.replace(' ', '')}}">
+        </span>
+        <span th:fragment="ubicacion(reporte)">
+            <span th:if="${reporte.filial != null}"
+                  th:text="#{mantenimiento.filial} + ' ' + ${reporte.filial.numero} + ' - ' + ${reporte.filial.torre.nombre}">
+            </span>
+            <span th:if="${reporte.areaComun != null}"
+                  th:text="#{mantenimiento.area} + ' - ' + ${reporte.areaComun.nombre}">
+            </span>
+        </span>
+    </body>
+</html>

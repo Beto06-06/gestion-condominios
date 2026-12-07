@@ -1,6 +1,7 @@
 package com.incondo.controller;
 
 import com.incondo.domain.Persona;
+import com.incondo.service.UsuarioService;
 import com.incondo.service.*;
 import jakarta.validation.Valid;
 import java.time.LocalDateTime;
@@ -23,6 +24,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class VisitaController {
 
     private final VisitaService visitaService;
+    private final UsuarioService usuarioService;
     private final FilialService filialService;
     private final EmpleadoService empleadoService;
     private final ParqueoService parqueoService;
@@ -34,7 +36,7 @@ public class VisitaController {
 
     private void cargar(Model model, String cedula, boolean llegaEnVehiculo, String placa,
             Integer idFilial, Integer idEmpleadoPuesto, Integer idParqueo) {
-        model.addAttribute("filiales", filialService.listar());
+        model.addAttribute("filiales", filialService.listarActivas());
         model.addAttribute("guardas", empleadoService.getGuardas());
         model.addAttribute("parqueosDisponibles", parqueoService.listarDisponiblesVisita());
         model.addAttribute("personaExistente", visitaService.buscarPersona(cedula).isPresent());
@@ -50,18 +52,29 @@ public class VisitaController {
     }
 
     @GetMapping("/registro")
-    public String registro(@RequestParam(defaultValue = "") String cedula, Model model) {
+    public String registro(@RequestParam(defaultValue = "") String cedula,
+            @RequestParam(defaultValue = "false") boolean llegaEnVehiculo,
+            @RequestParam(defaultValue = "") String placa,
+            @RequestParam(required = false) Integer idFilial,
+            @RequestParam(required = false) Integer idEmpleadoPuesto,
+            @RequestParam(required = false) Integer idParqueo, Model model) {
+        if (!usuarioService.sesionVigente()) {
+            return "acceso_denegado";
+        }
         var persona = visitaService.buscarPersona(cedula).orElse(new Persona());
         if (persona.getIdPersona() == null) {
             persona.setCedula(PersonaService.cedulaNormalizada(cedula));
         }
         model.addAttribute("persona", persona);
-        cargar(model, cedula, false, "", null, null, null);
+        cargar(model, cedula, llegaEnVehiculo, placa, idFilial, idEmpleadoPuesto, idParqueo);
         return "visita/registro";
     }
 
     @GetMapping("/dentro")
     public String dentro(Model model) {
+        if (!usuarioService.sesionVigente()) {
+            return "acceso_denegado";
+        }
         var visitas = visitaService.listarDentro();
         model.addAttribute("visitas", visitas);
         model.addAttribute("totalDentro", visitas.size());
@@ -73,6 +86,9 @@ public class VisitaController {
 
     @PostMapping("/salida")
     public String salida(@RequestParam Integer idVisita, Locale locale, RedirectAttributes redirectAttributes) {
+        if (!usuarioService.sesionVigente()) {
+            return "acceso_denegado";
+        }
         String titulo = "todoOk";
         String clave = "mensaje.visitaSalida";
         try {
@@ -96,6 +112,9 @@ public class VisitaController {
             @RequestParam(defaultValue = "") String hasta,
             @RequestParam(required = false) Integer idFilial,
             @RequestParam(defaultValue = "") String cedula, Model model, Locale locale) {
+        if (!usuarioService.sesionVigente()) {
+            return "acceso_denegado";
+        }
         model.addAttribute("visitas", new ArrayList<>());
         model.addAttribute("filiales", filialService.listar());
         model.addAttribute("desde", desde);
@@ -131,6 +150,9 @@ public class VisitaController {
             @RequestParam(defaultValue = "") String placa,
             @RequestParam(required = false) Integer idParqueo,
             Model model, Locale locale, RedirectAttributes redirectAttributes) {
+        if (!usuarioService.sesionVigente()) {
+            return "acceso_denegado";
+        }
         String titulo = "todoOk";
         String clave = "mensaje.visitaRegistrada";
         if (!bindingResult.hasErrors()) {

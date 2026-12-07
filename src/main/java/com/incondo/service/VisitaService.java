@@ -169,7 +169,7 @@ public class VisitaService {
         if (idFilial == null) {
             throw new IllegalArgumentException("error.campos");
         }
-        var filial = filialService.get(idFilial);
+        var filial = filialService.getActiva(idFilial);
         var guarda = empleadoService.getGuarda(idEmpleadoPuesto);
         var parqueo = validarVehiculo(llegaEnVehiculo, placa, idParqueo);
         var persona = obtenerPersona(formulario);
