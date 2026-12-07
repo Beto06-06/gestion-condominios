@@ -1,6 +1,7 @@
 package com.incondo.controller;
 
 import com.incondo.domain.*;
+import com.incondo.service.UsuarioService;
 import com.incondo.service.*;
 import jakarta.validation.Valid;
 import java.util.Locale;
@@ -21,6 +22,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class EmpleadoController {
 
     private final EmpleadoService empleadoService;
+    private final UsuarioService usuarioService;
     private final MessageSource messageSource;
 
     private void cargarDatosListado(Model model, Integer puesto) {
@@ -40,9 +42,19 @@ public class EmpleadoController {
 
     @GetMapping("/listado")
     public String listado(@RequestParam(required = false) Integer puesto, @RequestParam(required = false) Integer editar, Model model) {
+        if (!usuarioService.sesionVigente()) {
+            return "acceso_denegado";
+        }
         cargarDatosListado(model, puesto);
         model.addAttribute("editar", editar);
-        var asignacion = editar == null ? new EmpleadoPuesto() : empleadoService.getAsignacion(editar);
+        var asignacion = new EmpleadoPuesto();
+        if (editar != null) {
+            try {
+                asignacion = empleadoService.getAsignacion(editar);
+            } catch (IllegalArgumentException exception) {
+                return "acceso_denegado";
+            }
+        }
         model.addAttribute("asignacionForm", asignacion);
         model.addAttribute("persona", editar == null ? new Persona() : asignacion.getEmpleado().getPersona());
         return "empleado/listado";
@@ -55,6 +67,9 @@ public class EmpleadoController {
             @RequestParam(required = false) Integer idTurno,
             @RequestParam(required = false) Integer filtroPuesto,
             Locale locale, Model model, RedirectAttributes redirectAttributes) {
+        if (!usuarioService.sesionVigente()) {
+            return "acceso_denegado";
+        }
         if (!bindingResult.hasErrors()) {
             try {
                 empleadoService.save(idEmpleadoPuesto, persona, idPuesto, idTurno);
@@ -87,6 +102,9 @@ public class EmpleadoController {
     public String estado(@RequestParam Integer idEmpleado,
             @RequestParam(required = false) Integer filtroPuesto,
             Locale locale, RedirectAttributes redirectAttributes) {
+        if (!usuarioService.sesionVigente()) {
+            return "acceso_denegado";
+        }
         String titulo = "todoOk";
         String mensaje = "mensaje.guardado";
         try {
@@ -110,6 +128,9 @@ public class EmpleadoController {
     public String eliminar(@RequestParam Integer idEmpleado,
             @RequestParam(required = false) Integer filtroPuesto,
             Locale locale, RedirectAttributes redirectAttributes) {
+        if (!usuarioService.sesionVigente()) {
+            return "acceso_denegado";
+        }
         String titulo = "todoOk";
         String mensaje = "mensaje.registroEliminado";
         try {

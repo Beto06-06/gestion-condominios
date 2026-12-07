@@ -17,6 +17,11 @@ public class Filial implements Serializable {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id_filial")
     private Integer idFilial;
+
+    @ManyToOne
+    @JoinColumn(name = "id_condominio", nullable = false)
+    private Condominio condominio;
+
     @NotBlank(message = "{validacion.requerido}")
     @Size(max = 30, message = "{validacion.longitud}")
     @Column(name = "numero")
@@ -32,4 +37,14 @@ public class Filial implements Serializable {
     private boolean activo = true;
     @Transient
     private String ocupacion;
+    @Transient
+    private String relacionUsuario;
+    @Transient
+    private boolean viveUsuario;
+    @Transient
+    private boolean propietarioUsuario;
+    @Transient
+    private java.util.List<Alquiler> alquileresVigentes = new java.util.ArrayList<>();
+    @Transient
+    private java.util.List<ParqueoFilial> parqueosAsignados = new java.util.ArrayList<>();
 }

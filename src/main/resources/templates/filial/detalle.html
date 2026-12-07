@@ -28,7 +28,7 @@
                                 <dt th:text="#{filial.torre}"></dt>
                                 <dd th:text="${filial.torre.nombre}"></dd>
                                 <dt th:text="#{filial.tipo}"></dt>
-                                <dd th:text="${@messageSource.getMessage('catalogo.tipo.'+filial.tipoFilial.idTipoFilial,null,filial.tipoFilial.nombre,#locale)}"></dd>
+                                <dd th:text="${filial.tipoFilial.nombrePara(#locale.language)}"></dd>
                                 <dt th:text="#{filial.ocupacion}"></dt>
                                 <dd>
                                     <span class="badge text-bg-light" th:text="#{${filial.ocupacion}}"></span>

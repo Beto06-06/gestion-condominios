@@ -18,6 +18,12 @@ public class Torre implements Serializable {
     @Column(name = "id_torre")
     private Integer idTorre;
 
+    @ManyToOne
+    @JoinColumn(name = "id_condominio", nullable = false)
+    private Condominio condominio;
+
+    @NotBlank(message = "{validacion.requerido}")
+    @Size(max = 60, message = "{validacion.longitud}")
     @Column(name = "nombre")
     private String nombre;
 }

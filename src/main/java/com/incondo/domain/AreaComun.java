@@ -20,6 +20,10 @@ public class AreaComun implements Serializable {
     @Column(name = "id_area_comun")
     private Integer idAreaComun;
 
+    @ManyToOne
+    @JoinColumn(name = "id_condominio", nullable = false)
+    private Condominio condominio;
+
     @NotBlank(message = "{validacion.requerido}")
     @Size(max = 100, message = "{validacion.longitud}")
     @Column(name = "nombre")

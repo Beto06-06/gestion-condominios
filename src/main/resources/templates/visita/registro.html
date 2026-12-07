@@ -24,17 +24,6 @@
                 <div class="encabezado">
                     <p th:text="#{visita.descripcion}"></p>
                 </div>
-                <form class="buscador mb-4" method="get" th:action="@{/visita/registro}">
-                    <label class="visually-hidden" for="buscarCedula" th:text="#{visita.buscar}"></label>
-                    <input class="form-control"
-                           type="search"
-                           id="buscarCedula"
-                           name="cedula"
-                           maxlength="30"
-                           th:value="${cedulaBusqueda}"
-                           th:placeholder="#{visita.buscar}">
-                    <button class="btn btn-outline-primary" th:text="#{accion.buscar}"></button>
-                </form>
                 <div class="row g-4">
                     <div class="col-xl-9">
                         <form th:action="@{/visita/guardar}" method="post" th:object="${persona}">
@@ -46,17 +35,26 @@
                                 </div>
                                 <div class="alert alert-warning" th:if="${visitanteDentro}" role="alert" th:text="#{error.visitanteDentro}"></div>
                                 <p class="ayuda" th:if="${personaExistente}" th:text="#{visita.identidadAyuda}"></p>
-                                <p class="ayuda" th:unless="${personaExistente}" th:text="#{visita.personaNueva}"></p>
+                                <p class="ayuda" th:if="${!personaExistente and nombreSugerido != true}" th:text="#{visita.personaNueva}"></p>
+                                <p class="ayuda" role="status" th:if="${nombreSugerido}" th:text="#{visita.nombreSugerido}"></p>
                                 <div class="row g-3">
                                     <div class="col-md-5">
                                         <label class="form-label" for="cedula" th:text="#{persona.cedula}+' *'"></label>
-                                        <input class="form-control"
-                                               th:field="*{cedula}"
-                                               th:errorclass="is-invalid"
-                                               th:readonly="${personaExistente}"
-                                               maxlength="30"
-                                               required>
-                                        <div class="invalid-feedback" th:errors="*{cedula}"></div>
+                                        <div class="input-group has-validation">
+                                            <input class="form-control"
+                                                   th:field="*{cedula}"
+                                                   th:errorclass="is-invalid"
+                                                   th:readonly="${personaExistente}"
+                                                   maxlength="30"
+                                                   required>
+                                            <button class="btn btn-outline-primary"
+                                                    type="submit"
+                                                    formmethod="get"
+                                                    th:formaction="@{/visita/registro}"
+                                                    formnovalidate
+                                                    th:text="#{accion.buscar}"></button>
+                                            <div class="invalid-feedback" th:errors="*{cedula}"></div>
+                                        </div>
                                     </div>
                                     <div class="col-md-7">
                                         <label class="form-label" for="nombreCompleto" th:text="#{persona.nombre}+' *'"></label>
@@ -129,20 +127,13 @@
                                                th:value="${#temporals.format(ahora, 'dd/MM/yyyy HH:mm')}+' - '+#{visita.automatico}">
                                     </div>
                                     <div class="col-md-6">
-                                        <label class="form-label" for="idEmpleadoPuesto" th:text="#{visita.guarda}+' *'"></label>
-                                        <select class="form-select" id="idEmpleadoPuesto" name="idEmpleadoPuesto" required>
-                                            <option value="" th:text="#{form.seleccione}"></option>
-                                            <option th:each="asignacion:${guardas}"
-                                                    th:value="${asignacion.idEmpleadoPuesto}"
-                                                    th:text="${asignacion.empleado.persona.nombreCompleto+' - '+@messageSource.getMessage('catalogo.turno.'+asignacion.turno.idTurno,null,asignacion.turno.nombre,#locale)+' '+asignacion.turno.horaInicio+'-'+asignacion.turno.horaFin}"
-                                                    th:selected="${idGuardaSeleccionado != null and asignacion.idEmpleadoPuesto == idGuardaSeleccionado}"></option>
-                                        </select>
-                                        <small class="ayuda" th:text="#{visita.guardaAyuda}"></small>
+                                        <label class="form-label" for="registradoPor" th:text="#{visita.guarda}"></label>
+                                        <input class="form-control" id="registradoPor" readonly th:value="${guardaActual}">
                                     </div>
                                 </div>
-                                <div class="alert alert-warning mt-3" th:if="${#lists.isEmpty(guardas)}" role="alert" th:text="#{visita.sinGuardas}"></div>
+                                <div class="alert alert-warning mt-3" th:if="${guardaActual == null}" role="alert" th:text="#{error.visitaGuarda}"></div>
                                 <div class="acciones mt-4">
-                                    <button class="btn btn-primary" th:disabled="${visitanteDentro or #lists.isEmpty(guardas)}">
+                                    <button class="btn btn-primary" th:disabled="${visitanteDentro or guardaActual == null}">
                                         <i class="fa-solid fa-arrow-right-to-bracket" aria-hidden="true"></i>
                                         <span th:text="#{visita.registrar}"></span>
                                     </button>

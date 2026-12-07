@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head('vehiculo.titulo')}">
+    </head>
+    <body>
+        <a class="visually-hidden-focusable skip" href="#contenido" th:text="#{nav.saltar}">
+        </a>
+        <aside th:replace="~{general/fragmentos :: menu('vehiculos')}">
+        </aside>
+        <section th:replace="~{general/fragmentos :: confirmarEliminar(@{/vehiculo/eliminar}, 'idVehiculoFilial', 'vehiculo.confirmarBaja')}">
+        </section>
+        <main class="main">
+            <header th:replace="~{general/fragmentos :: barra('vehiculo.titulo')}">
+            </header>
+            <div class="contenido" id="contenido">
+                <section th:replace="~{general/fragmentos :: mensajes}">
+                </section>
+                <div class="encabezado">
+                    <p th:text="#{vehiculo.descripcion}">
+                    </p>
+                </div>
+                <div class="row g-4">
+                    <div class="col-xl-8">
+                        <div class="tabla">
+                            <table class="table mb-0">
+                                <thead>
+                                    <tr>
+                                        <th scope="col" th:text="#{vehiculo.placa}">
+                                        </th>
+                                        <th scope="col" th:text="#{vehiculo.marcaModelo}">
+                                        </th>
+                                        <th scope="col" th:text="#{vehiculo.color}">
+                                        </th>
+                                        <th scope="col" th:text="#{filial.unidad}">
+                                        </th>
+                                        <th scope="col" th:text="#{accion.acciones}">
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="relacion:${vehiculos}">
+                                        <td th:text="${relacion.vehiculo.placa}">
+                                        </td>
+                                        <td th:text="${relacion.vehiculo.marca}+' '+${relacion.vehiculo.modelo}">
+                                        </td>
+                                        <td th:text="${relacion.vehiculo.color}">
+                                        </td>
+                                        <td th:text="${relacion.filial.numero}">
+                                        </td>
+                                        <td>
+                                            <div class="d-flex gap-2">
+                                                <a class="btn btn-outline-primary btn-sm" th:href="@{/vehiculo/listado(editar=${relacion.idVehiculoFilial})}" th:text="#{accion.editar}">
+                                                </a>
+                                                <button class="btn btn-outline-danger btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#confirmModal" th:data-bs-id="${relacion.idVehiculoFilial}" th:data-bs-descripcion="${relacion.vehiculo.placa}" th:text="#{vehiculo.baja}">
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(vehiculos)}">
+                                        <td colspan="5" th:text="#{vehiculo.vacio}">
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="col-xl-4">
+                        <section class="panel">
+                            <h2 th:text="${editar == null} ? #{vehiculo.nuevo} : #{vehiculo.editar}">
+                            </h2>
+                            <p class="ayuda" th:text="#{vehiculo.filialAyuda}">
+                            </p>
+                            <form th:action="@{/vehiculo/guardar}" method="post" th:object="${vehiculo}">
+                                <input type="hidden" name="idVehiculoFilial" th:value="${editar}">
+                                <div class="mb-3">
+                                    <label class="form-label" for="placa" th:text="#{vehiculo.placa}+' *'">
+                                    </label>
+                                    <input class="form-control" th:field="*{placa}" th:errorclass="is-invalid" maxlength="20" th:readonly="${editar != null}" required>
+                                    <div class="invalid-feedback" th:errors="*{placa}">
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label" for="marca" th:text="#{vehiculo.marca}+' *'">
+                                    </label>
+                                    <input class="form-control" th:field="*{marca}" th:errorclass="is-invalid" maxlength="60" required>
+                                    <div class="invalid-feedback" th:errors="*{marca}">
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label" for="modelo" th:text="#{vehiculo.modelo}+' *'">
+                                    </label>
+                                    <input class="form-control" th:field="*{modelo}" th:errorclass="is-invalid" maxlength="60" required>
+                                    <div class="invalid-feedback" th:errors="*{modelo}">
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label" for="color" th:text="#{vehiculo.color}+' *'">
+                                    </label>
+                                    <input class="form-control" th:field="*{color}" th:errorclass="is-invalid" maxlength="40" required>
+                                    <div class="invalid-feedback" th:errors="*{color}">
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label" for="idFilial" th:text="#{filial.unidad}+' *'">
+                                    </label>
+                                    <select class="form-select" name="idFilial" id="idFilial" required>
+                                        <option value="" th:text="#{form.seleccione}">
+                                        </option>
+                                        <option th:each="filial:${filiales}" th:value="${filial.idFilial}" th:selected="${idFilialSeleccionada != null and idFilialSeleccionada == filial.idFilial}" th:text="${filial.numero}">
+                                        </option>
+                                    </select>
+                                </div>
+                                <p class="ayuda" th:if="${editar != null}" th:text="#{vehiculo.placaAyuda}">
+                                </p>
+                                <div class="d-flex gap-2">
+                                    <button class="btn btn-primary" th:disabled="${#lists.isEmpty(filiales)}" th:text="#{vehiculo.guardar}">
+                                    </button>
+                                    <a class="btn btn-outline-primary" th:href="@{/vehiculo/listado}" th:text="#{accion.cancelar}">
+                                    </a>
+                                </div>
+                            </form>
+                        </section>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </body>
+</html>

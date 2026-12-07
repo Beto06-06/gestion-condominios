@@ -23,12 +23,21 @@
                                 <div class="row g-3">
                                     <div class="col-md-6">
                                         <label for="cedula" class="form-label" th:text="#{persona.cedula}+' *'"></label>
-                                        <input class="form-control"
-                                               th:errorclass="is-invalid"
-                                               th:field="*{cedula}"
-                                               required
-                                               maxlength="30">
-                                        <div class="invalid-feedback" th:errors="*{cedula}"></div>
+                                        <div class="input-group has-validation">
+                                            <input class="form-control"
+                                                   th:errorclass="is-invalid"
+                                                   th:field="*{cedula}"
+                                                   required
+                                                   maxlength="30">
+                                            <button th:if="${persona.idPersona == null}" type="submit"
+                                                    class="btn btn-outline-primary"
+                                                    th:formaction="@{/persona/buscar}"
+                                                    formnovalidate
+                                                    th:text="#{accion.buscar}"></button>
+                                            <div class="invalid-feedback" th:errors="*{cedula}"></div>
+                                        </div>
+                                        <p class="ayuda mt-2 mb-0" role="status" th:if="${avisoCedula}"
+                                           th:text="#{${avisoCedula}}"></p>
                                     </div>
                                     <div class="col-md-6">
                                         <label for="nombreCompleto" class="form-label" th:text="#{persona.nombre}+' *'"></label>

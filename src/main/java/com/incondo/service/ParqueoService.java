@@ -12,13 +12,15 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class ParqueoService {
 
+    private final AccesoService accesoService;
+
     private final ParqueoRepository parqueoRepository;
     private final TipoParqueoRepository tipoParqueoRepository;
     private final ParqueoFilialRepository parqueoFilialRepository;
     private final FilialRepository filialRepository;
 
     private Parqueo buscar(Integer idParqueo) {
-        var resultado = parqueoRepository.findById(idParqueo);
+        var resultado = parqueoRepository.findByIdParqueoAndCondominioIdCondominio(idParqueo, accesoService.idCondominio());
         if (!resultado.isPresent()) {
             throw new IllegalArgumentException("error.noExiste");
         }
@@ -26,7 +28,7 @@ public class ParqueoService {
     }
 
     private void preparar(Parqueo parqueo) {
-        var asignacion = parqueoFilialRepository.findByParqueoIdParqueo(parqueo.getIdParqueo());
+        var asignacion = parqueoFilialRepository.findByParqueoIdParqueoAndParqueoCondominioIdCondominio(parqueo.getIdParqueo(), accesoService.idCondominio());
         parqueo.setFilialAsignada(asignacion.isPresent() ? asignacion.get().getFilial() : null);
         boolean ocupado = parqueoRepository.contarVisitasAbiertas(parqueo.getIdParqueo()) > 0;
         parqueo.setBloqueado(asignacion.isPresent() || ocupado);
@@ -43,7 +45,7 @@ public class ParqueoService {
 
     @Transactional(readOnly = true)
     public List<Parqueo> listar() {
-        var parqueos = parqueoRepository.findAllByOrderByCodigoAsc();
+        var parqueos = parqueoRepository.findByCondominioIdCondominioOrderByCodigoAsc(accesoService.idCondominio());
         for (Parqueo parqueo : parqueos) {
             preparar(parqueo);
         }
@@ -73,7 +75,7 @@ public class ParqueoService {
 
     @Transactional(readOnly = true)
     public List<ParqueoFilial> porFilial(Integer idFilial) {
-        return parqueoFilialRepository.findByFilialIdFilialOrderByParqueoCodigoAsc(idFilial);
+        return parqueoFilialRepository.findByFilialIdFilialAndFilialCondominioIdCondominioOrderByParqueoCodigoAsc(idFilial, accesoService.idCondominio());
     }
 
     private TipoParqueo buscarTipo(Integer idTipoParqueo) {
@@ -85,7 +87,7 @@ public class ParqueoService {
     }
 
     private void validarCodigo(String codigo, Integer idParqueo) {
-        var duplicado = parqueoRepository.findByCodigoIgnoreCase(codigo);
+        var duplicado = parqueoRepository.findByCodigoIgnoreCaseAndCondominioIdCondominio(codigo, accesoService.idCondominio());
         if (duplicado.isPresent() && !Objects.equals(duplicado.get().getIdParqueo(), idParqueo)) {
             throw new IllegalArgumentException("error.parqueoDuplicado");
         }
@@ -117,6 +119,7 @@ public class ParqueoService {
         parqueo.setCodigo(codigo);
         parqueo.setTipoParqueo(tipo);
         parqueo.setActivo(formulario.isActivo());
+        parqueo.setCondominio(accesoService.getActual().getCondominio());
         parqueoRepository.save(parqueo);
         parqueoRepository.flush();
     }
@@ -137,7 +140,7 @@ public class ParqueoService {
         if (idFilial == null) {
             throw new IllegalArgumentException("error.campos");
         }
-        var resultado = filialRepository.findById(idFilial);
+        var resultado = filialRepository.findByIdFilialAndCondominioIdCondominio(idFilial, accesoService.idCondominio());
         if (!resultado.isPresent()) {
             throw new IllegalArgumentException("error.noExiste");
         }
@@ -149,7 +152,7 @@ public class ParqueoService {
         var parqueo = buscar(idParqueo);
         validarAsignacion(parqueo);
         var filial = buscarFilial(idFilial);
-        var resultado = parqueoFilialRepository.findByParqueoIdParqueo(idParqueo);
+        var resultado = parqueoFilialRepository.findByParqueoIdParqueoAndParqueoCondominioIdCondominio(idParqueo, accesoService.idCondominio());
         var asignacion = resultado.isPresent() ? resultado.get() : new ParqueoFilial();
         asignacion.setParqueo(parqueo);
         asignacion.setFilial(filial);
@@ -160,7 +163,7 @@ public class ParqueoService {
     @Transactional
     public void liberar(Integer idParqueo) {
         buscar(idParqueo);
-        var resultado = parqueoFilialRepository.findByParqueoIdParqueo(idParqueo);
+        var resultado = parqueoFilialRepository.findByParqueoIdParqueoAndParqueoCondominioIdCondominio(idParqueo, accesoService.idCondominio());
         if (!resultado.isPresent()) {
             throw new IllegalArgumentException("error.parqueoSinAsignacion");
         }
@@ -174,7 +177,7 @@ public class ParqueoService {
     @Transactional(readOnly = true)
     public List<Parqueo> listarDisponiblesVisita() {
         List<Parqueo> disponibles = new ArrayList<>();
-        for (Parqueo parqueo : parqueoRepository.findByActivoTrueAndTipoParqueoNombreOrderByCodigoAsc("Visita")) {
+        for (Parqueo parqueo : parqueoRepository.findByActivoTrueAndTipoParqueoNombreAndCondominioIdCondominioOrderByCodigoAsc("Visita", accesoService.idCondominio())) {
             preparar(parqueo);
             if (!parqueo.isBloqueado()) {
                 disponibles.add(parqueo);
@@ -203,7 +206,7 @@ public class ParqueoService {
 
     @Transactional
     public void delete(Integer idParqueo) {
-        if (!parqueoRepository.existsById(idParqueo)) {
+        if (!parqueoRepository.existsByIdParqueoAndCondominioIdCondominio(idParqueo, accesoService.idCondominio())) {
             throw new IllegalArgumentException("error.noExiste");
         }
         try {

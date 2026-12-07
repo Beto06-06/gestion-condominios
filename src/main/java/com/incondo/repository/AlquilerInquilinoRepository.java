@@ -7,7 +7,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface AlquilerInquilinoRepository extends JpaRepository<AlquilerInquilino, Integer> {
 
-    java.util.List<AlquilerInquilino> findByPersonaIdPersona(Integer idPersona);
+    java.util.List<AlquilerInquilino> findByPersonaIdPersonaAndPersonaCondominioIdCondominio(Integer idPersona, Integer idCondominio);
 
     java.util.List<AlquilerInquilino> findByAlquilerIdAlquilerOrderByPersonaNombreCompletoAsc(Integer idAlquiler);
 

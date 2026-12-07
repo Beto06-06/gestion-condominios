@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head('reserva.nueva')}"></head>
+    <body>
+        <a class="visually-hidden-focusable skip" href="#contenido" th:text="#{nav.saltar}"></a>
+        <aside th:replace="~{general/fragmentos :: menu('nuevaReserva')}"></aside>
+        <main class="main">
+            <header th:replace="~{general/fragmentos :: barra('reserva.nueva')}"></header>
+            <div class="contenido" id="contenido">
+                <section th:replace="~{general/fragmentos :: mensajes}"></section>
+                <div class="row g-4">
+                    <div class="col-xl-7">
+                        <section class="panel">
+                            <h2 th:text="#{reserva.horario}"></h2>
+                            <p th:if="${#lists.isEmpty(areas)}" th:text="#{reserva.sinAreas}"></p>
+                            <form th:unless="${#lists.isEmpty(areas)}" method="post"
+                                  th:action="@{/reserva/guardar}" th:object="${reserva}">
+                                <div class="mb-3">
+                                    <label class="form-label" for="areaComun.idAreaComun" th:text="#{mantenimiento.area}"></label>
+                                    <select class="form-select" th:field="*{areaComun.idAreaComun}" th:errorclass="is-invalid"
+                                            th:classappend="${#fields.hasErrors('areaComun')} ? 'is-invalid' : ''" required>
+                                        <option value="" th:text="#{form.seleccione}"></option>
+                                        <option th:each="area:${areas}" th:value="${area.idAreaComun}" th:text="${area.nombre}"></option>
+                                    </select>
+                                    <div class="invalid-feedback" th:errors="*{areaComun}"></div>
+                                    <div class="invalid-feedback" th:errors="*{areaComun.idAreaComun}"></div>
+                                </div>
+                                <div class="row g-3">
+                                    <div class="col-sm-4">
+                                        <label class="form-label" for="fecha" th:text="#{reserva.fecha}"></label>
+                                        <input class="form-control" type="date" th:field="*{fecha}" th:min="${hoy}"
+                                               th:errorclass="is-invalid" required>
+                                        <div class="invalid-feedback" th:errors="*{fecha}"></div>
+                                    </div>
+                                    <div class="col-sm-4">
+                                        <label class="form-label" for="horaInicio" th:text="#{reserva.horaInicio}"></label>
+                                        <input class="form-control" type="time" th:field="*{horaInicio}" th:errorclass="is-invalid" required>
+                                        <div class="invalid-feedback" th:errors="*{horaInicio}"></div>
+                                    </div>
+                                    <div class="col-sm-4">
+                                        <label class="form-label" for="horaFin" th:text="#{reserva.horaFin}"></label>
+                                        <input class="form-control" type="time" th:field="*{horaFin}" th:errorclass="is-invalid" required>
+                                        <div class="invalid-feedback" th:errors="*{horaFin}"></div>
+                                    </div>
+                                </div>
+                                <div class="d-flex flex-wrap gap-2 mt-3">
+                                    <button class="btn btn-primary" type="submit" th:text="#{reserva.confirmar}"></button>
+                                    <a class="btn btn-outline-primary" th:href="@{/reserva/mis-reservas}" th:text="#{reserva.misReservas}"></a>
+                                </div>
+                            </form>
+                        </section>
+                    </div>
+                    <div class="col-xl-5" th:unless="${#lists.isEmpty(areas)}">
+                        <section class="panel">
+                            <h2 th:text="#{reserva.areasActivas}"></h2>
+                            <dl class="mb-0">
+                                <div class="mb-2" th:each="area:${areas}">
+                                    <dt th:text="${area.nombre}"></dt>
+                                    <dd class="ayuda mb-0">
+                                        <span th:text="#{reserva.capacidad(${area.capacidad})}"></span>
+                                        <span th:text="${#temporals.format(area.horaApertura, 'HH:mm')} + ' - ' + ${#temporals.format(area.horaCierre, 'HH:mm')}"></span>
+                                    </dd>
+                                </div>
+                            </dl>
+                        </section>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </body>
+</html>

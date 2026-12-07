@@ -12,6 +12,8 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class EmpleadoService {
 
+    private final AccesoService accesoService;
+
     private final EmpleadoRepository empleadoRepository;
     private final PersonaRepository personaRepository;
     private final PersonaService personaService;
@@ -22,7 +24,7 @@ public class EmpleadoService {
     @Transactional(readOnly = true)
     public List<Empleado> listar(Integer idPuesto) {
         List<Empleado> empleados = new ArrayList<>();
-        for (Empleado empleado : empleadoRepository.findAllByOrderByPersonaNombreCompletoAsc()) {
+        for (Empleado empleado : empleadoRepository.findByPersonaCondominioIdCondominioOrderByPersonaNombreCompletoAsc(accesoService.idCondominio())) {
             boolean incluir = idPuesto == null;
             for (EmpleadoPuesto asignacion : empleado.getAsignaciones()) {
                 if (asignacion.getPuesto().getIdPuesto().equals(idPuesto)) {
@@ -38,7 +40,7 @@ public class EmpleadoService {
 
     @Transactional(readOnly = true)
     public EmpleadoPuesto getAsignacion(Integer idEmpleadoPuesto) {
-        var busquedaAsignacion = empleadoPuestoRepository.findById(idEmpleadoPuesto);
+        var busquedaAsignacion = empleadoPuestoRepository.findByIdEmpleadoPuestoAndEmpleadoPersonaCondominioIdCondominio(idEmpleadoPuesto, accesoService.idCondominio());
         if (!busquedaAsignacion.isPresent()) {
             throw new IllegalArgumentException("error.noExiste");
         }
@@ -62,7 +64,7 @@ public class EmpleadoService {
                 throw new IllegalArgumentException("error.identidadEmpleado");
             }
         } else {
-            var busquedaPersona = personaRepository.findByCedula(personaFormulario.getCedula());
+            var busquedaPersona = personaRepository.findByCedulaAndCondominioIdCondominio(personaFormulario.getCedula(), accesoService.idCondominio());
             if (busquedaPersona.isPresent()) {
                 persona = busquedaPersona.get();
             } else {
@@ -70,11 +72,11 @@ public class EmpleadoService {
                 persona.setCedula(personaFormulario.getCedula());
                 persona.setNombreCompleto(personaFormulario.getNombreCompleto());
                 persona.setTelefono(personaFormulario.getTelefono());
+                persona.setCondominio(accesoService.getActual().getCondominio());
                 persona = personaRepository.save(persona);
                 personaRepository.flush();
             }
         }
-        // Los datos compartidos se cambian desde Personas.
         if (!PersonaService.texto(persona.getNombreCompleto()).equalsIgnoreCase(personaFormulario.getNombreCompleto())
                 || !PersonaService.texto(persona.getTelefono()).equals(personaFormulario.getTelefono())) {
             throw new IllegalArgumentException("error.personaExistente");
@@ -110,7 +112,7 @@ public class EmpleadoService {
 
     @Transactional
     public void cambiarEstado(Integer idEmpleado) {
-        var busquedaEmpleado = empleadoRepository.findById(idEmpleado);
+        var busquedaEmpleado = empleadoRepository.findByIdEmpleadoAndPersonaCondominioIdCondominio(idEmpleado, accesoService.idCondominio());
         if (!busquedaEmpleado.isPresent()) {
             throw new IllegalArgumentException("error.noExiste");
         }
@@ -140,28 +142,35 @@ public class EmpleadoService {
     }
 
     @Transactional(readOnly = true)
-    public List<EmpleadoPuesto> getGuardas() {
-        return empleadoPuestoRepository.findByEmpleadoActivoTrueAndPuestoNombreOrderByEmpleadoPersonaNombreCompletoAsc("Seguridad");
+    public boolean esGuardaActivo(Integer idPersona) {
+        return empleadoPuestoRepository.existsByEmpleadoPersonaIdPersonaAndEmpleadoActivoTrueAndPuestoNombre(idPersona, "Seguridad");
     }
 
     @Transactional(readOnly = true)
-    public EmpleadoPuesto getGuarda(Integer idEmpleadoPuesto) {
-        if (idEmpleadoPuesto == null) {
-            throw new IllegalArgumentException("error.visitaGuarda");
-        }
-        var asignacion = getAsignacion(idEmpleadoPuesto);
-        if (!asignacion.getEmpleado().isActivo()) {
-            throw new IllegalArgumentException("error.visitaGuarda");
-        }
-        if (!"Seguridad".equals(asignacion.getPuesto().getNombre())) {
-            throw new IllegalArgumentException("error.visitaGuarda");
+    public Optional<EmpleadoPuesto> buscarGuardaActual() {
+        var persona = accesoService.getActual().getPersona();
+        return empleadoPuestoRepository.findFirstByEmpleadoPersonaIdPersonaAndEmpleadoActivoTrueAndPuestoNombreOrderByIdEmpleadoPuestoAsc(
+                persona.getIdPersona(), "Seguridad");
+    }
+
+    @Transactional(readOnly = true)
+    public List<EmpleadoPuesto> getAsignacionesMantenimiento() {
+        return empleadoPuestoRepository.buscarActivosPorPuesto("Mantenimiento", accesoService.idCondominio());
+    }
+
+    @Transactional(readOnly = true)
+    public EmpleadoPuesto getResponsableMantenimiento(Integer idEmpleadoPuesto) {
+        var asignacion = empleadoPuestoRepository.findByIdEmpleadoPuestoAndEmpleadoPersonaCondominioIdCondominio(idEmpleadoPuesto, accesoService.idCondominio())
+                .orElseThrow(() -> new IllegalArgumentException("error.mantenimientoResponsable"));
+        if (!asignacion.getEmpleado().isActivo() || !"Mantenimiento".equals(asignacion.getPuesto().getNombre())) {
+            throw new IllegalArgumentException("error.mantenimientoResponsable");
         }
         return asignacion;
     }
 
     @Transactional
     public void delete(Integer idEmpleado) {
-        if (!empleadoRepository.existsById(idEmpleado)) {
+        if (!empleadoRepository.existsByIdEmpleadoAndPersonaCondominioIdCondominio(idEmpleado, accesoService.idCondominio())) {
             throw new IllegalArgumentException("El empleado no existe.");
         }
         try {
